@@ -25,9 +25,8 @@ services:
         value: "false"
       - key: BACKOFFICE_MOCK
         value: "false"
-      # G9 todavía no habilitó a analytics-service: sigue en mock.
       - key: ACADEMIC_MOCK
-        value: "true"
+        value: "false"
       - key: CORE_BASE_URL
         value: https://core-api-production-e458.up.railway.app
       - key: CORE_JWT_ISSUER
@@ -48,3 +47,13 @@ services:
         value: ./mocks
       - key: WALLET_SNAPSHOT_ENABLED
         value: "true"
+      - key: WALLET_SNAPSHOT_BACKFILL_MONTHS
+        value: "6"
+      - key: DASHBOARD_FIRST_MONTH
+        value: 2026-03
+      - key: RABBITMQ_QUEUE
+        value: analytics.all-events.v1
+      - key: RABBITMQ_PREFETCH
+        value: "20"
+      - key: RABBITMQ_MAX_ATTEMPTS
+        value: "3"
