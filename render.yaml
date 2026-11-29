@@ -1,0 +1,50 @@
+services:
+  - type: web
+    name: modulo7-backend
+    runtime: node
+    rootDir: backend
+    plan: free
+    buildCommand: npm ci --include=dev && npx prisma migrate deploy && npm run build
+    startCommand: npm start
+    healthCheckPath: /health/ready
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      # Secretos y valores propios del deploy: se cargan en el dashboard de Render.
+      - key: DATABASE_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: CORE_CLIENT_SECRET
+        sync: false
+      - key: CORE_GATEWAY_SECRET
+        sync: false
+      - key: RABBITMQ_URL
+        sync: false
+      - key: CORE_MOCK
+        value: "false"
+      - key: BACKOFFICE_MOCK
+        value: "false"
+      # G9 todavía no habilitó a analytics-service: sigue en mock.
+      - key: ACADEMIC_MOCK
+        value: "true"
+      - key: CORE_BASE_URL
+        value: https://core-api-production-e458.up.railway.app
+      - key: CORE_JWT_ISSUER
+        value: https://core-api-production-e458.up.railway.app
+      - key: CORE_CLIENT_ID
+        value: analytics-service
+      - key: CORE_JWT_AUDIENCE
+        value: uadenet
+      - key: BACKOFFICE_BASE_URL
+        value: https://backend-integracion-41b2dbda.up.railway.app
+      - key: ACADEMIC_BASE_URL
+        value: https://desarrolloaplicacionesiibackend-production.up.railway.app
+      - key: AUTH_COOKIE_SAMESITE
+        value: none
+      - key: EVENTS_HTTP_INGEST
+        value: "false"
+      - key: MOCKS_DIR
+        value: ./mocks
+      - key: WALLET_SNAPSHOT_ENABLED
+        value: "true"
