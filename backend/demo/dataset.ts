@@ -214,6 +214,16 @@ function buildAcademic(out: Emitter): DemoCourse[] {
     const current = period.id === CURRENT_PERIOD.id;
     const endMs = dateMs(period.fechaFin);
 
+    // G9 define el período en el bus un mes antes de que empiece (academic.term-defined.v1).
+    out.emit(
+      `term:${period.id}`,
+      "academic",
+      "academic.term-defined.v1",
+      dateMs(period.fechaInicio) - 30 * DAY,
+      { termId: String(period.id), startDate: period.fechaInicio, endDate: period.fechaFin },
+      `term/${period.id}`,
+    );
+
     // --- Cursos del período: materia × sede × comisión.
     const courses: DemoCourse[] = [];
     for (const subject of SUBJECTS) {
@@ -360,19 +370,41 @@ function buildAcademic(out: Emitter): DemoCourse[] {
             `course/${course.id}`,
           );
         }
-        out.emit(
-          `res:${course.id}:${studentId}`,
-          "academic",
-          "academic.course-result.published.v1",
-          publishedAt,
-          {
-            ...base,
-            finalGrade: libre ? null : grade,
-            status: approved ? "APROBADO" : libre ? "LIBRE" : "DESAPROBADO",
-            resultDate: argDate(publishedAt),
-          },
-          `course/${course.id}`,
-        );
+        const status = approved ? "APROBADO" : libre ? "LIBRE" : "DESAPROBADO";
+        // En el cuatrimestre en curso, un curso de cada ocho llega como lo propuso CORE: lo publica el Portal Docente
+        // (teacher.course-result.published.v1, un docente por evento y, en la mitad de esos cursos, sin periodId: el
+        // cuatrimestre sale de la fecha). El resultado vale igual: no cambia la tasa.
+        if (current && course.id % 8 === 0) {
+          out.emit(
+            `res:${course.id}:${studentId}`,
+            "teacher",
+            "teacher.course-result.published.v1",
+            publishedAt,
+            {
+              studentId,
+              courseId: courseData.courseId,
+              subjectId: courseData.subjectId,
+              ...(course.id % 16 === 0 ? {} : { periodId: courseData.periodId }),
+              subjectCode: courseData.subjectCode,
+              subjectName: courseData.subjectName,
+              siteId: courseData.siteId,
+              teacherId: teacher.id,
+              result: status,
+              finalGrade: libre ? null : grade,
+              publishedAt: iso(publishedAt),
+            },
+            `course/${course.id}`,
+          );
+        } else {
+          out.emit(
+            `res:${course.id}:${studentId}`,
+            "academic",
+            "academic.course-result.published.v1",
+            publishedAt,
+            { ...base, finalGrade: libre ? null : grade, status, resultDate: argDate(publishedAt) },
+            `course/${course.id}`,
+          );
+        }
 
         // Corrección de nota: se republica con eventId nuevo y gana el último por (alumno, curso). Casi siempre un
         // desaprobado que pasa a aprobado tras revisar el examen.

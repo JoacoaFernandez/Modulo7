@@ -65,15 +65,15 @@
     },
     {
       "key": "studentId",
-      "value": "8612daaf-b4bb-4387-9e6b-66fc14e44be6"
+      "value": "bb8c2621-42ba-430d-b848-7d6b5bf0a9c2"
     },
     {
       "key": "eventUuid",
-      "value": "4f39a593-8766-4572-938a-f8af2ab505c3"
+      "value": "f1dc33fd-b9c7-4d0e-84d4-d4b91ef32b76"
     },
     {
       "key": "reservationId",
-      "value": "19e96ee1-352f-4aaf-9d79-4872a8e66238"
+      "value": "ef86f3d4-7527-4aa6-8ffa-83bcdbde77a5"
     }
   ],
   "item": [
@@ -486,6 +486,102 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"specVersion\": \"1.0\",\n  \"eventId\": \"{{$guid}}\",\n  \"eventType\": \"academic.course-result.published.v1\",\n  \"source\": \"academic\",\n  \"occurredAt\": \"{{$isoTimestamp}}\",\n  \"correlationId\": \"{{$guid}}\",\n  \"causationId\": null,\n  \"actor\": {\n    \"type\": \"service\",\n    \"id\": \"academic-service\"\n  },\n  \"data\": {\n    \"studentId\": \"{{studentId}}\",\n    \"courseId\": \"8001\",\n    \"subjectId\": \"101\",\n    \"periodId\": \"8\",\n    \"subjectCode\": \"MAT-101\",\n    \"subjectName\": \"Análisis Matemático I\",\n    \"careerId\": \"1\",\n    \"planId\": \"11\",\n    \"siteId\": \"3e9b0a12-55cc-4d77-9a01-6b2f8c4e1d90\",\n    \"teachers\": [\n      {\n        \"teacherId\": \"02d00000-0000-4000-8000-000000000003\",\n        \"role\": \"TITULAR\"\n      }\n    ],\n    \"finalGrade\": 8,\n    \"status\": \"APROBADO\",\n    \"resultDate\": \"{{today}}\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "teacher.course-result.published.v1",
+              "description": "Resultado de un alumno nuevo publicado por el Portal Docente (G2) en el curso MAT-101-MON-A. Igual que academic.course-result.published.v1: result = status, publishedAt = resultDate, teacherId = un docente. Sin periodId el cuatrimestre se deduce por publishedAt; courseId y subjectId pueden venir como número.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "pm.test('status STORED', () => pm.expect(pm.response.json().status).to.eql('STORED'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/analytics/events",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "analytics",
+                    "events"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"specVersion\": \"1.0\",\n  \"eventId\": \"{{$guid}}\",\n  \"eventType\": \"teacher.course-result.published.v1\",\n  \"source\": \"teacher\",\n  \"occurredAt\": \"{{$isoTimestamp}}\",\n  \"correlationId\": \"{{$guid}}\",\n  \"causationId\": null,\n  \"actor\": {\n    \"type\": \"service\",\n    \"id\": \"teacher-service\"\n  },\n  \"data\": {\n    \"studentId\": \"{{$guid}}\",\n    \"courseId\": \"8001\",\n    \"subjectId\": \"101\",\n    \"periodId\": \"8\",\n    \"subjectCode\": \"MAT-101\",\n    \"subjectName\": \"Análisis Matemático I\",\n    \"siteId\": \"3e9b0a12-55cc-4d77-9a01-6b2f8c4e1d90\",\n    \"teacherId\": \"02d00000-0000-4000-8000-000000000003\",\n    \"result\": \"APROBADO\",\n    \"finalGrade\": 8,\n    \"publishedAt\": \"{{$isoTimestamp}}\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "academic.term-defined.v1",
+              "description": "G9 define un período: alimenta el catálogo de cuatrimestres del filtro (2026-2C: agosto a diciembre) junto con GET /periodos.",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "pm.test('status STORED', () => pm.expect(pm.response.json().status).to.eql('STORED'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/analytics/events",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "analytics",
+                    "events"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"specVersion\": \"1.0\",\n  \"eventId\": \"{{$guid}}\",\n  \"eventType\": \"academic.term-defined.v1\",\n  \"source\": \"academic\",\n  \"occurredAt\": \"{{$isoTimestamp}}\",\n  \"correlationId\": \"{{$guid}}\",\n  \"causationId\": null,\n  \"actor\": {\n    \"type\": \"service\",\n    \"id\": \"academic-service\"\n  },\n  \"data\": {\n    \"termId\": \"8\",\n    \"startDate\": \"2026-08-10\",\n    \"endDate\": \"2026-12-12\"\n  }\n}",
                   "options": {
                     "raw": {
                       "language": "json"

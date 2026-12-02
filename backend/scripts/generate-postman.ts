@@ -30,6 +30,20 @@ const NOW = "{{$isoTimestamp}}";
 
 // `data` por eventType persistido. Los tipos sin entrada usan FieldSpec.example del catálogo.
 const SAMPLES: Record<string, Record<string, unknown>> = {
+  "teacher.course-result.published.v1": {
+    studentId: GUID,
+    courseId: String(course.id),
+    subjectId: String(course.asignaturaId),
+    periodId: String(course.period.id),
+    subjectCode: course.subject.code,
+    subjectName: course.subject.name,
+    siteId: course.site.id,
+    teacherId: course.teacher.id,
+    result: "APROBADO",
+    finalGrade: 8,
+    publishedAt: NOW,
+  },
+  "academic.term-defined.v1": { termId: String(course.period.id), startDate: "2026-08-10", endDate: "2026-12-12" },
   "academic.course-result.published.v1": {
     studentId: "{{studentId}}",
     courseId: String(course.id),
@@ -104,6 +118,7 @@ const SAMPLES: Record<string, Record<string, unknown>> = {
 function exampleValue(field: FieldSpec): unknown {
   if (field.example !== undefined) return field.example;
   switch (field.type) {
+    case "id": return `${field.name}-ejemplo`;
     case "string": return field.oneOf ? field.oneOf[0] : `${field.name}-ejemplo`;
     case "number": case "integer": return 1;
     case "boolean": return true;
@@ -203,6 +218,8 @@ const PRE_REQUEST: Record<string, string[]> = {
 };
 
 const NOTES: Record<string, string> = {
+  "teacher.course-result.published.v1": `Resultado de un alumno nuevo publicado por el Portal Docente (G2) en el curso ${course.codigo}. Igual que academic.course-result.published.v1: result = status, publishedAt = resultDate, teacherId = un docente. Sin periodId el cuatrimestre se deduce por publishedAt; courseId y subjectId pueden venir como número.`,
+  "academic.term-defined.v1": "G9 define un período: alimenta el catálogo de cuatrimestres del filtro (2026-2C: agosto a diciembre) junto con GET /periodos.",
   "academic.course-result.published.v1": `Resultado de un alumno nuevo en el curso ${course.codigo} (${course.subject.name}, ${course.site.name}, 2026-2C). Impacta en el tablero académico del cuatrimestre en curso. Guarda el alumno en {{studentId}} para la corrección de la carpeta de casos borde.`,
   "events.event.created.v1": "Crea un evento ya terminado (hace 1 hora) en la Sala de Talleres de Monserrat: cuenta como realizado en noviembre. Guarda su id en {{eventUuid}}; correr antes las inscripciones y asistencias que lo usan.",
   "dining.reservation.created.v1": "Reserva en Monserrat. Guarda el id en {{reservationId}} para cancelarla o registrar la asistencia.",

@@ -15,7 +15,7 @@ import { Site } from "../../../domain/entities/site.entity";
 import { AcademicCatalog, AcademicCatalogService } from "../../../application/services/academic-catalog.service";
 import { AcademicCourse, AcademicGateway, AcademicPeriod, AcademicSite } from "../../../domain/gateways/academic.gateway";
 import { BackofficeGateway } from "../../../domain/gateways/backoffice.gateway";
-import { periodWindow, quarterIdOf } from "../../../domain/services/period-catalog.service";
+import { periodWindow, QuarterSpan, quarterIdOf } from "../../../domain/services/period-catalog.service";
 import { FACULTY_COLORS, SERIES_LENGTH } from "../../config/dashboard.config";
 import { CourseResultRow, queryCourseResults } from "../queries/academic.queries";
 import { mapLimit } from "./concurrency";
@@ -34,6 +34,8 @@ export interface AcademicContext {
   quarters: Period[];
   // Períodos de G9 ya leídos al armar los catálogos (vacío si G9 falló; el aviso ya está en `warnings`).
   periods: AcademicPeriod[];
+  // Cuatrimestres de G9 más los de los eventos term-defined (para ubicar los resultados).
+  spans: QuarterSpan[];
   gateways: AcademicGateways;
   warnings: WarningCollector;
   meta: SourceMeta;
@@ -45,6 +47,9 @@ const ACTIVE_STATES = new Set(["EN_CURSO", "FINALIZADO"]);
 const DETAIL_CONCURRENCY = 6;
 const EMPTY_CATALOG: AcademicCatalog = { subjects: new Map(), faculties: [] };
 
+// Sin la fuente (G9 no respondió o no tiene el período) el conteo sale vacío y se explica.
+const NO_SOURCE_NOTE = "Sin datos: Gestión Académica no respondió o no tiene el cuatrimestre.";
+
 interface Tally {
   total: number;
   approved: number;
@@ -52,7 +57,6 @@ interface Tally {
 
 // Un resultado agrupado ya cruzado con el catálogo.
 interface ResultLine extends CourseResultRow {
-  quarter: string;
   code: string;
   name: string;
   faculty: string | null;
@@ -78,6 +82,7 @@ function rateDelta(current: number | undefined, previous: number | undefined): D
 
 // Tarjeta de conteo: null = la fuente no respondió (value 0 y "—").
 function countKpi(id: string, label: string, unit: string, now: number | null, delta: Delta, note?: string): KpiCard {
+  note = now === null ? NO_SOURCE_NOTE : note;
   return { id, label, value: now ?? 0, formattedValue: now === null ? "—" : count(now), unit, delta, ...(note ? { note } : {}) };
 }
 
@@ -97,7 +102,6 @@ export async function buildAcademicStats(prisma: PrismaClient, filters: Academic
   const trendQuarters = current >= 0 ? periodWindow(quarters, current, SERIES_LENGTH).map((candidate) => candidate.id) : [quarter];
 
   const periodByQuarter = new Map(context.periods.map((period) => [quarterIdOf(period), period]));
-  const quarterByPeriodId = new Map(context.periods.map((period) => [String(period.id), quarterIdOf(period)]));
 
   const [catalogRead, sitesRead] = await Promise.all([
     warnings.guard("academic", "el catálogo de asignaturas", () => catalogService.get(), EMPTY_CATALOG),
@@ -108,7 +112,6 @@ export async function buildAcademicStats(prisma: PrismaClient, filters: Academic
   const subjects = catalogRead.value.subjects;
   const backofficeSiteOf = new Map(sitesRead.value.map((academicSite) => [academicSite.id, academicSite.backofficeSiteId]));
 
-  const resultsPeriodIds = trendQuarters.flatMap((id) => (periodByQuarter.has(id) ? [String(periodByQuarter.get(id)!.id)] : []));
   const loadCourses = async (id: string | null): Promise<AcademicCourse[] | null> => {
     const period = id === null ? undefined : periodByQuarter.get(id);
     if (!period) return null;
@@ -118,7 +121,7 @@ export async function buildAcademicStats(prisma: PrismaClient, filters: Academic
   const [coursesNow, coursesBefore, resultRows] = await Promise.all([
     loadCourses(quarter),
     loadCourses(previousId),
-    queryCourseResults(prisma, resultsPeriodIds, siteId),
+    queryCourseResults(prisma, trendQuarters, context.spans, siteId),
   ]);
 
   // --- KPIs de cursos (G9): materias, comisiones y estudiantes sobre los cursos EN_CURSO / FINALIZADO.
@@ -145,13 +148,11 @@ export async function buildAcademicStats(prisma: PrismaClient, filters: Academic
   const lines: ResultLine[] = resultRows.flatMap((row) => {
     const info = subjects.get(row.subjectId);
     const faculty = info?.facultad ?? null;
-    const resultQuarter = quarterByPeriodId.get(row.periodId);
-    if (!resultQuarter || (facultad !== null && faculty !== facultad)) return [];
+    if (facultad !== null && faculty !== facultad) return [];
 
     // Materia: la del evento; si G9 no la mandó, la del catálogo.
     return [{
       ...row,
-      quarter: resultQuarter,
       code: row.subjectCode ?? info?.codigo ?? row.subjectId,
       name: row.subjectName ?? info?.nombre ?? `Asignatura ${row.subjectId}`,
       faculty,
@@ -173,9 +174,9 @@ export async function buildAcademicStats(prisma: PrismaClient, filters: Academic
       delta: rateDelta(overall, overallAt(previousId)),
       ...(overall === undefined
         ? {
-            note: periodByQuarter.has(quarter)
-              ? "Sin resultados de curso publicados en el período (evento academic.course-result.published.v1)."
-              : "No se pudo resolver el cuatrimestre en Gestión Académica.",
+            note: context.spans.some((span) => span.id === quarter)
+              ? "Sin resultados de curso publicados en el período (eventos academic.course-result.published.v1 / teacher.course-result.published.v1)."
+              : "El cuatrimestre no figura en el catálogo de períodos (Gestión Académica ni eventos academic.term-defined.v1).",
           }
         : {}),
     },

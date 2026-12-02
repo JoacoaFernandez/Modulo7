@@ -16,6 +16,14 @@ Contexto, decisiones y pendientes con cada equipo: [`../CONTEXTO-UADENET.md`](..
 > Varios tipos que Analítica necesita todavía no los emite ningún módulo (por ejemplo
 > `academic.course-result.published.v1`, propuesto por nosotros): en la tabla de tipos figuran como
 > «propuesto, pendiente de registrar en CORE».
+>
+> **Resultado de cursada y períodos (02/12).** G9 no publica el resultado en el bus: CORE propone que lo
+> publique el Portal Docente (G2) como `teacher.course-result.published.v1`, con los mismos efectos que
+> `academic.course-result.published.v1` (que se mantiene): `result` = `status`, `publishedAt` = `resultDate`,
+> `teacherId` = un docente de `teachers`. `courseId`, `subjectId` y `periodId` pueden ser texto o entero (se guardan
+> como texto). Sin `periodId`, el cuatrimestre sale de la fecha del resultado. Además,
+> `academic.term-defined.v1` ahora se guarda: con `GET /periodos` de G9 (si responde) arma el catálogo de
+> cuatrimestres (`AAAA-1C` de marzo a julio, `AAAA-2C` de agosto a diciembre, o `anio` + `numero` si vienen).
 
 ---
 
@@ -183,6 +191,26 @@ Esta sección se genera con `npm run docs` desde `src/domain/entities/event-cata
 <!-- Generado por `npm run docs` desde event-catalog.ts: no editar a mano. -->
 
 #### `source: teacher`
+
+**`teacher.course-result.published.v1`** · G2
+
+- Estado: propuesto, pendiente de registrar en CORE.
+- Tratamiento: se guarda.
+- Alimenta: Tasa de aprobación (KPI, por materia, por facultad, por docente); igual que academic.course-result.published.v1.
+
+| Campo | Tipo | Obligatorio | Descripción |
+|---|---|---|---|
+| `data.studentId` | `uuid` | sí | Id del alumno (userId de CORE). Se guarda sólo su hash (`studentRef`), no el id. |
+| `data.courseId` | `id` texto (o entero, se guarda como texto) | sí | Id del curso (texto; se tolera un número). |
+| `data.subjectId` | `id` texto (o entero, se guarda como texto) | sí | Id de la asignatura (texto; se tolera un número). |
+| `data.result` | enum (`APROBADO`, `DESAPROBADO`, `LIBRE`, `REGULAR`, `BAJA`) | sí | Resultado final de la cursada. Cuentan APROBADO, DESAPROBADO y LIBRE; REGULAR y BAJA no. |
+| `data.publishedAt` | `datetime` ISO 8601 UTC con `Z` | sí | Cuándo se publicó el resultado (cierre del acta). |
+| `data.finalGrade` | `number` | no | Nota final (0 a 10). |
+| `data.periodId` | `id` texto (o entero, se guarda como texto) | no | Id del período o cuatrimestre (el termId de academic.term-defined.v1 o el id de G9 /periodos, o `AAAA-1C`). Sin él se deduce por la fecha publishedAt. |
+| `data.siteId` | `uuid` | no | Id de la sede en Backoffice. Sin él, el resultado sólo cuenta en «Todas las sedes». |
+| `data.teacherId` | `uuid` | no | Id del docente (userId de CORE / Backoffice). Sin él, el resultado no entra en la tasa por docente. |
+| `data.subjectCode` | `string` | no | Código de la asignatura (agrupa la materia entre planes). |
+| `data.subjectName` | `string` | no | Nombre de la asignatura. |
 
 **`teacher.exam-result.published.v1`**
 
@@ -376,11 +404,20 @@ Esta sección se genera con `npm run docs` desde `src/domain/entities/event-cata
 | `data.finalGrade` | `number` | no | Nota final (0 a 10); null en REGULAR, LIBRE y BAJA. |
 | `data.resultDate` | `date` AAAA-MM-DD | no | Fecha del resultado (AAAA-MM-DD). |
 
-**`academic.term-defined.v1`**
+**`academic.term-defined.v1`** · G9
 
 - Estado: CORE oficial.
-- Tratamiento: se recibe y se descarta (ack).
-- Alimenta: Los cuatrimestres salen de GET periodos.
+- Tratamiento: se guarda.
+- Alimenta: Catálogo de cuatrimestres del filtro (junto con GET /periodos de G9); asigna cada resultado de cursada a su cuatrimestre.
+
+| Campo | Tipo | Obligatorio | Descripción |
+|---|---|---|---|
+| `data.termId` | `id` texto (o entero, se guarda como texto) | sí | Id del período (texto; se tolera un número). |
+| `data.startDate` | `string` | sí | Inicio del período (AAAA-MM-DD o ISO 8601). El cuatrimestre sale de acá: marzo a julio = 1C, agosto a diciembre = 2C. |
+| `data.endDate` | `string` | no | Fin del período (AAAA-MM-DD o ISO 8601). |
+| `data.anio` | `id` texto (o entero, se guarda como texto) | no | Año del período, si G9 lo manda (tiene prioridad sobre startDate). |
+| `data.numero` | `id` texto (o entero, se guarda como texto) | no | Número de cuatrimestre (1 o 2), si G9 lo manda. |
+| `data.name` | `string` | no | Nombre del período; si contiene `AAAA-1C` o `AAAA-2C` se usa como etiqueta. |
 
 **`academic.exam-scheduled.v1`**
 
@@ -488,7 +525,7 @@ Esta sección se genera con `npm run docs` desde `src/domain/entities/event-cata
 
 | Tablero | Eventos que lee | Qué más usa |
 |---|---|---|
-| Académico | `academic.course-result.published.v1` (tasa de aprobación por materia, facultad y docente) | Cursos, períodos, catálogo de asignaturas y docentes de Gestión Académica; sedes y nombres de Backoffice |
+| Académico | `academic.course-result.published.v1` y `teacher.course-result.published.v1` (tasa de aprobación por materia, facultad y docente), `academic.term-defined.v1` (cuatrimestres) | Cursos, períodos, catálogo de asignaturas y docentes de Gestión Académica; sedes y nombres de Backoffice |
 | Estadísticas de eventos | `events.event.created.v1`, `events.registration.completed.v1`, `events.attendance.recorded.v1`, `backoffice.location.upserted.v1` (la sede de un evento sale de su `locationId`) | Sedes de Backoffice |
 | Financiero | `store.purchase.completed.v1` (productos más vendidos), `dining.reservation.created.v1`, `dining.reservation.cancelled.v1`, `dining.attendance.recorded.v1`, `dining.purchase.completed.v1` (comedores por sede) | `wallets/aggregates` de CORE (saldo, ingresos, egresos, sueldos) y los snapshots mensuales del saldo |
 

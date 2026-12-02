@@ -64,6 +64,17 @@ function pseudonymizeStudent(data: Record<string, unknown>): Record<string, unkn
   return typeof studentId === "string" ? { ...rest, studentRef: hashStudentId(studentId) } : data;
 }
 
+// CORE no valida tipos: courseId, subjectId y periodId pueden llegar como número. Se guardan siempre como texto.
+const ID_FIELDS_AS_TEXT = ["courseId", "subjectId", "periodId", "termId", "careerId", "planId"] as const;
+function idsAsText(data: Record<string, unknown>): Record<string, unknown> {
+  const out = { ...data };
+  for (const name of ID_FIELDS_AS_TEXT) {
+    if (typeof out[name] === "number") out[name] = String(out[name]);
+  }
+  return out;
+}
+const pseudonymizeStudentWithTextIds = (data: Record<string, unknown>): Record<string, unknown> => pseudonymizeStudent(idsAsText(data));
+
 const entry = (e: EventCatalogEntry): EventCatalogEntry => e;
 
 export const EVENT_CATALOG: readonly EventCatalogEntry[] = [
@@ -100,6 +111,49 @@ export const EVENT_CATALOG: readonly EventCatalogEntry[] = [
       oneOf("status", "Estado final de la cursada. Cuentan APROBADO, DESAPROBADO y LIBRE; REGULAR y BAJA no.", ["APROBADO", "DESAPROBADO", "REGULAR", "LIBRE", "BAJA"]),
       { name: "finalGrade", type: "number", required: false, description: "Nota final (0 a 10); null en REGULAR, LIBRE y BAJA.", min: 0, max: 10, example: 8 },
       { name: "resultDate", type: "date", required: false, description: "Fecha del resultado (AAAA-MM-DD).", example: "2026-09-30" },
+    ],
+  }),
+  entry({
+    // Lo publica el Portal Docente (G2) al cerrar el acta, un evento por alumno; propuesto por CORE porque G9 no publica
+    // los resultados en el bus. Misma semántica que academic.course-result.published.v1 con otros nombres de campo:
+    // result = status, publishedAt = resultDate, teacherId = teachers[].teacherId.
+    eventType: "teacher.course-result.published.v1",
+    source: "teacher",
+    origin: "proposed",
+    declaredBy: "G2",
+    handling: "persist",
+    sanitize: pseudonymizeStudentWithTextIds,
+    feeds: "Tasa de aprobación (KPI, por materia, por facultad, por docente); igual que academic.course-result.published.v1",
+    fields: [
+      uuid("studentId", "Id del alumno (userId de CORE). Se guarda sólo su hash (`studentRef`), no el id."),
+      { name: "courseId", type: "id", required: true, description: "Id del curso (texto; se tolera un número).", example: "42" },
+      { name: "subjectId", type: "id", required: true, description: "Id de la asignatura (texto; se tolera un número).", example: "15" },
+      oneOf("result", "Resultado final de la cursada. Cuentan APROBADO, DESAPROBADO y LIBRE; REGULAR y BAJA no.", ["APROBADO", "DESAPROBADO", "LIBRE", "REGULAR", "BAJA"]),
+      datetime("publishedAt", "Cuándo se publicó el resultado (cierre del acta)."),
+      { name: "finalGrade", type: "number", required: false, description: "Nota final (0 a 10).", min: 0, max: 10, example: 8 },
+      { name: "periodId", type: "id", required: false, description: "Id del período o cuatrimestre (el termId de academic.term-defined.v1 o el id de G9 /periodos, o `AAAA-1C`). Sin él se deduce por la fecha publishedAt.", example: "8" },
+      uuid("siteId", "Id de la sede en Backoffice. Sin él, el resultado sólo cuenta en «Todas las sedes».", false),
+      uuid("teacherId", "Id del docente (userId de CORE / Backoffice). Sin él, el resultado no entra en la tasa por docente.", false, "5f0a8e21-4c7b-4d19-9a3e-61b2c8d7f034"),
+      str("subjectCode", "Código de la asignatura (agrupa la materia entre planes).", false, "ISI-101"),
+      str("subjectName", "Nombre de la asignatura.", false, "Análisis Matemático I"),
+    ],
+  }),
+  entry({
+    // El catálogo de cuatrimestres se arma con estos eventos más GET /periodos de G9 (si responde).
+    eventType: "academic.term-defined.v1",
+    source: "academic",
+    origin: "core",
+    declaredBy: "G9",
+    handling: "persist",
+    sanitize: idsAsText,
+    feeds: "Catálogo de cuatrimestres del filtro (junto con GET /periodos de G9); asigna cada resultado de cursada a su cuatrimestre",
+    fields: [
+      { name: "termId", type: "id", required: true, description: "Id del período (texto; se tolera un número).", example: "8" },
+      str("startDate", "Inicio del período (AAAA-MM-DD o ISO 8601). El cuatrimestre sale de acá: marzo a julio = 1C, agosto a diciembre = 2C.", true, "2026-08-10"),
+      str("endDate", "Fin del período (AAAA-MM-DD o ISO 8601).", false, "2026-12-12"),
+      { name: "anio", type: "id", required: false, description: "Año del período, si G9 lo manda (tiene prioridad sobre startDate).", example: 2026 },
+      { name: "numero", type: "id", required: false, description: "Número de cuatrimestre (1 o 2), si G9 lo manda.", example: 2 },
+      str("name", "Nombre del período; si contiene `AAAA-1C` o `AAAA-2C` se usa como etiqueta.", false, "2026-2C"),
     ],
   }),
   entry({
@@ -338,7 +392,6 @@ export const EVENT_CATALOG: readonly EventCatalogEntry[] = [
     ["library.penalty.applied.v1", "library", "core", "Ningún tablero lo usa (las multas ya están en aggregates)"],
     ["teacher.exam-result.published.v1", "teacher", "declared", "Es por examen, no resultado final de curso"],
     ["teacher.attendance.recorded.v1", "teacher", "declared", "Es por clase; ningún tablero lo usa"],
-    ["academic.term-defined.v1", "academic", "core", "Los cuatrimestres salen de GET periodos"],
     ["academic.exam-scheduled.v1", "academic", "core", "No es de Analítica"],
     ["backoffice.rate.changed.v1", "backoffice", "core", "No es de Analítica"],
     ["events.reminder.requested.v1", "events", "core", "No es de Analítica"],

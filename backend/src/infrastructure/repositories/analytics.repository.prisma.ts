@@ -14,14 +14,15 @@ import { AcademicCatalogService } from "../../application/services/academic-cata
 import { AcademicGateway, AcademicPeriod } from "../../domain/gateways/academic.gateway";
 import { BackofficeGateway } from "../../domain/gateways/backoffice.gateway";
 import { CoreWalletGateway } from "../../domain/gateways/core-wallet.gateway";
-import { argentinaToday, buildMonthRange, buildQuarterCatalog, quarterIdOf } from "../../domain/services/period-catalog.service";
+import { argentinaToday, buildMonthRange, buildQuarterCatalog, mergeQuarterSpans, QuarterSpan } from "../../domain/services/period-catalog.service";
 import { ACADEMIC_FEEDERS, EVENTS_FEEDERS, FINANCIAL_FEEDERS } from "../config/dashboard.config";
 import { buildAcademicStats } from "./builders/academic-stats.builder";
 import { buildEventStats } from "./builders/event-stats.builder";
 import { buildFinancialStats } from "./builders/financial-stats.builder";
 import { buildSourceMeta } from "./builders/source-meta.builder";
+import { queryTermDefinitions } from "./queries/academic.queries";
 import { queryModuleIngestions } from "./queries/catalog.queries";
-import { WarningCollector } from "./builders/warning-collector";
+import { describeFailure, WarningCollector } from "./builders/warning-collector";
 
 // Dependencias del repositorio: los gateways (siempre por su interfaz de dominio) y la configuración de los tableros.
 export interface RepositoryDeps {
@@ -44,6 +45,8 @@ interface Catalogs {
   quarters: Period[];
   // Períodos de G9 tal cual (para pasar de "2026-1C" al id numérico).
   periods: AcademicPeriod[];
+  // Cuatrimestres de G9 (/periodos) más los de los eventos academic.term-defined.v1, sin repetir y por fecha de inicio.
+  spans: QuarterSpan[];
   faculties: Faculty[];
   warnings: DashboardWarning[];
 }
@@ -70,6 +73,7 @@ export class AnalyticsRepositoryPrisma implements AnalyticsRepository {
       sites: catalogs.sites,
       quarters: catalogs.quarters,
       periods: catalogs.periods,
+      spans: catalogs.spans,
       gateways: { academic: this.gateways.academic, backoffice: this.gateways.backoffice, catalog: this.gateways.catalog },
       warnings: new WarningCollector(catalogs.warnings),
       meta: buildSourceMeta(ingestions, ACADEMIC_FEEDERS),
@@ -151,15 +155,27 @@ export class AnalyticsRepositoryPrisma implements AnalyticsRepository {
   private async loadCatalogs(): Promise<Catalogs> {
     const warnings = new WarningCollector();
 
-    const [sites, periods, careers] = await Promise.all([
+    // Los períodos de G9 son opcionales: si /periodos falla, el catálogo sale de los eventos term-defined. Sólo si tampoco
+    // hay eventos se avisa (y queda el cuatrimestre actual por fecha).
+    const [sites, periodsRead, terms, careers] = await Promise.all([
       warnings.guard("backoffice", "las sedes", () => this.gateways.backoffice.listSites(), []),
-      warnings.guard("academic", "los períodos", () => this.gateways.academic.listPeriods(), []),
+      this.gateways.academic.listPeriods().then(
+        (value) => ({ value, failure: null as string | null }),
+        (error: unknown) => ({ value: [] as AcademicPeriod[], failure: describeFailure(error) }),
+      ),
+      queryTermDefinitions(this.prisma),
       warnings.guard("academic", "las carreras", () => this.gateways.academic.listCareers(), []),
     ]);
+    const periods = periodsRead.value;
+    const spans = mergeQuarterSpans(periods, terms);
+    if (periodsRead.failure !== null) {
+      console.warn(`[dashboard] academic (los períodos) no respondió: ${periodsRead.failure}`);
+      if (spans.length === 0) warnings.add("academic", `No se pudo leer los períodos: ${periodsRead.failure}`);
+    }
 
     const now = this.now();
     const today = argentinaToday(now);
-    const started = periods.value.filter((period) => period.fechaInicio <= today).map(quarterIdOf);
+    const started = spans.filter((span) => span.start <= today).map((span) => span.id);
     const faculties = [...new Set(careers.value.map((career) => career.facultad).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"));
 
     return {
@@ -168,7 +184,8 @@ export class AnalyticsRepositoryPrisma implements AnalyticsRepository {
         ...sites.value.filter((site) => site.status === "ACTIVE").map((site) => ({ id: site.siteId, name: site.name, isAggregate: false })),
       ],
       quarters: buildQuarterCatalog(started, now),
-      periods: periods.value,
+      periods,
+      spans,
       faculties: faculties.map((name) => ({ id: name, name })),
       warnings: warnings.warnings ?? [],
     };

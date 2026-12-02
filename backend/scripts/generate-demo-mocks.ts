@@ -13,6 +13,7 @@ import { argYm, buildDemoDataset, createRng, SPANS } from "../demo/dataset";
 import {
   CAREERS,
   CORE_USERS,
+  CURRENT_PERIOD,
   DEMO_NOW,
   DEMO_PASSWORD,
   PERIODS,
@@ -258,10 +259,15 @@ const COMPACT_FILES = new Set<string>();
 {
   const latest = new Map<string, { occurredAt: string; data: Record<string, unknown> }>();
   for (const event of dataset.events) {
-    if (event.eventType !== "academic.course-result.published.v1") continue;
+    const isTeacher = event.eventType === "teacher.course-result.published.v1";
+    if (event.eventType !== "academic.course-result.published.v1" && !isTeacher) continue;
     const key = `${event.data.courseId}|${event.data.studentId}`;
     const previous = latest.get(key);
-    if (!previous || previous.occurredAt < event.occurredAt) latest.set(key, { occurredAt: event.occurredAt, data: event.data });
+    // G9 devolvería el resultado con su formato: el del Portal Docente se lleva a status / resultDate / teachers.
+    const data = isTeacher
+      ? (({ result, publishedAt, teacherId, ...rest }) => ({ ...rest, status: result, resultDate: String(publishedAt).slice(0, 10), teachers: [{ teacherId, role: "TITULAR" }], periodId: rest.periodId ?? String(CURRENT_PERIOD.id) }))(event.data as Record<string, unknown>)
+      : event.data;
+    if (!previous || previous.occurredAt < event.occurredAt) latest.set(key, { occurredAt: event.occurredAt, data });
   }
   for (const period of PERIODS.slice(-RESULT_MOCK_PERIODS)) {
     const items = [...latest.values()]

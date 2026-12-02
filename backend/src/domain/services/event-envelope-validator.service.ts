@@ -124,6 +124,11 @@ function validateField(field: FieldSpec, value: unknown, path: string, problems:
         problems.push(`${path} inválido. Valores admitidos: ${field.oneOf.join(", ")}.`);
       }
       return;
+    case "id":
+      if (!(typeof value === "string" && value.trim() !== "") && !(typeof value === "number" && Number.isInteger(value))) {
+        problems.push(`${path} debe ser un texto no vacío o un entero (id).`);
+      }
+      return;
     case "uuid":
       if (!isUuid(value)) problems.push(`${path} debe ser un UUID.`);
       return;

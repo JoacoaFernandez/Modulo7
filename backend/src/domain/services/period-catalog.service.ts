@@ -99,3 +99,79 @@ export function quarterIdOf(period: { anio: number; numero: number }): string {
 export function argentinaToday(now: Date): string {
   return now.toLocaleDateString("en-CA", { timeZone: ARGENTINA_TZ });
 }
+
+// --- Cuatrimestres definidos por eventos (academic.term-defined.v1) ---
+
+// Período tal como lo publica G9 en el bus (data del evento; puede traer más campos que los obligatorios).
+export interface TermDefinition {
+  termId: string;
+  startDate: string;
+  endDate: string | null;
+  anio: number | null;
+  numero: number | null;
+  name: string | null;
+}
+
+// Un cuatrimestre del catálogo: de G9 /periodos, de eventos term-defined o de los dos.
+export interface QuarterSpan {
+  // "2026-1C".
+  id: string;
+  // AAAA-MM-DD.
+  start: string;
+  end: string | null;
+  // Ids con los que las fuentes llaman al período (id numérico de G9, termId del evento); sirven para mapear `periodId`.
+  periodIds: string[];
+}
+
+const DATE_PREFIX = /^\d{4}-\d{2}-\d{2}/;
+
+// "2026-08-10T00:00:00Z" → "2026-08-10"; null si no empieza con una fecha.
+export function datePart(value: unknown): string | null {
+  return typeof value === "string" && DATE_PREFIX.test(value) ? value.slice(0, 10) : null;
+}
+
+// Id de cuatrimestre de un término: anio + numero si vienen; si no, un `AAAA-1C` en el nombre; si no, el mes de
+// startDate (marzo a julio = 1C, agosto a diciembre = 2C; enero y febrero cuentan como 1C del mismo año).
+export function quarterIdOfTerm(term: TermDefinition): string | null {
+  if (term.anio !== null && (term.numero === 1 || term.numero === 2)) return `${term.anio}-${term.numero}C`;
+
+  const named = term.name === null ? null : /(\d{4})\s*-?\s*([12])\s*C\b/i.exec(term.name);
+  if (named) return `${named[1]}-${named[2]}C`;
+
+  const start = datePart(term.startDate);
+  if (start === null) return null;
+  return `${start.slice(0, 4)}-${Number(start.slice(5, 7)) >= 8 ? 2 : 1}C`;
+}
+
+// Une los períodos de G9 con los de los eventos: un cuatrimestre por id, ordenado por inicio. Si los dos fuentes lo traen,
+// valen las fechas de G9 y se juntan los ids.
+export function mergeQuarterSpans(g9: { id: number | string; anio: number; numero: number; fechaInicio: string; fechaFin: string }[], terms: TermDefinition[]): QuarterSpan[] {
+  const byId = new Map<string, QuarterSpan>();
+  const add = (span: QuarterSpan, preferred: boolean) => {
+    const existing = byId.get(span.id);
+    if (!existing) return void byId.set(span.id, span);
+    existing.periodIds = [...new Set([...existing.periodIds, ...span.periodIds])];
+    if (preferred) {
+      existing.start = span.start;
+      existing.end = span.end;
+    }
+  };
+
+  for (const period of g9) {
+    add({ id: quarterIdOf(period), start: datePart(period.fechaInicio) ?? `${period.anio}-01-01`, end: datePart(period.fechaFin), periodIds: [String(period.id)] }, true);
+  }
+  for (const term of terms) {
+    const id = quarterIdOfTerm(term);
+    const start = datePart(term.startDate);
+    if (id === null || start === null) continue;
+    add({ id, start, end: datePart(term.endDate), periodIds: [term.termId] }, false);
+  }
+
+  return [...byId.values()].sort((a, b) => a.start.localeCompare(b.start));
+}
+
+// Rango de fechas con el que se asigna un resultado sin período: desde el inicio del cuatrimestre hasta el día anterior al
+// inicio del siguiente (los resultados se publican después de terminar la cursada); el último no tiene tope.
+export function quarterDateRanges(spans: QuarterSpan[]): { id: string; from: string; to: string | null }[] {
+  return spans.map((span, index) => ({ id: span.id, from: span.start, to: spans[index + 1]?.start ?? null }));
+}
