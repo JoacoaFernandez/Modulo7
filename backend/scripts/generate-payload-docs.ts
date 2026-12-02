@@ -30,6 +30,8 @@ function typeLabel(field: FieldSpec): string {
       return "`datetime` ISO 8601 UTC con `Z`";
     case "money":
       return "`money` texto con 2 decimales";
+    case "decimal":
+      return "`decimal` texto (o número) con el monto";
     case "array":
       return "`array` de objetos";
     default:

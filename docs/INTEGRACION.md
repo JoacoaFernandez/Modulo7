@@ -9,7 +9,8 @@ Especificación técnica para implementar. Redactada el 2026-11-05 sobre la rama
 > - **Seed mínimo eliminado.** `prisma/seed.ts` y `npm run db:seed` se borraron (usaban el contrato viejo): el único seed es el demo (`npm run db:demo`).
 > - **Demo.** Son 9 tipos persistidos (no 8), ~42 mil envelopes v1 con `eventId` estables (prefijo `de0de0de`), y `wallets-aggregates` de marzo a noviembre de 2026 (nueve meses, no seis). `db:demo` también carga los snapshots de saldo desde los mocks; `db:demo:clear` los borra junto con los eventos del demo.
 > - **Respuestas del POST.** Los 400 llevan `code: "INVALID_EVENT"` y `errors[]`; los códigos del POST son `201 STORED`, `200 DUPLICATE`, `202 IGNORED`.
-> - **Backfill.** `npm run backfill:core` exige `CORE_MOCK=false`: con el mock no existe `CoreEventsGateway`.
+> - **Backfill.** `npm run backfill:core` funciona con mock (`mocks/core/events.json`) o real; ver el desvío del 02/12 más abajo.
+> - **Integración con G8 (02/12).** (1) **Nombres de evento:** `{source}.{uno o más segmentos}.v{n}`; `academic.term-defined.v1` y `academic.exam-scheduled.v1` (2 segmentos) ya no se rechazan y dan `202 IGNORED`. (2) **`correlationId`/`causationId`:** cualquier texto no vacío (o null/ausente); la migración `20261202120000_event_ids_as_text` pasa ambas columnas de `inbox_events` de UUID a TEXT (`eventId` sigue siendo UUID). (3) **Tienda:** `store.purchase.completed.v1` acepta ítems sin `subtotal` ni `category` (con `variantId`, `color`, `size`, `sku`; `unitPrice` texto o número); monto del ítem = `subtotal` si viene, si no `unitPrice × quantity`. (4) **Backfill:** `GET /internal/v1/events` devuelve filas del log (`eventId`, `eventType`, `source`, `status`, `createdAt`...) con el envelope en `item.payload`; `npm run backfill:core -- [--from= --to= --source= --type= --dry-run]` pagina con `limit=500` y `cursor` hasta `nextCursor: null`, pasa `payload` por `RecordEventUseCase` (idempotente por `eventId`) y cuenta como rechazado un `payload` que no es objeto. `from` incluido y `to` excluido (fecha de recepción en CORE). Con `CORE_MOCK=true` lee `mocks/core/events.json`. (5) **Reversas de wallet (I-33):** los grupos `REFUND`/`REVERSAL` traen `originalConcept` y `reverses` (`CREDIT`: la reversa le quitó plata a la persona, p. ej. un sueldo revertido; `DEBIT`: se la devolvió, p. ej. el reembolso de una compra). Neto de un concepto = total del grupo − total de las reversas con ese `originalConcept`; las `reverses: CREDIT` no son ingresos ni reembolsos. Ingresos, egresos, sueldos y becas (gastos administrativos) y resultado usan netos por concepto, también por mes (`netOfConcept` en `financial-stats.builder.ts`). Un REFUND sin `originalConcept` (formato viejo) se resta del total de ingresos como antes. Caso de CORE: `PAYROLL/CREDIT 2000000.00` + `REFUND originalConcept PAYROLL reverses CREDIT 1010000.00` = sueldos netos 990000.00, ingresos sin cambio. (6) **Comedor (G4):** facturado = compras + reservas cobradas − reintegros; el reintegro por asistencia (`refundAmount` o la reserva completa) se descuenta en el día de la asistencia (hora Argentina) y `DINING_REVENUE_NET_OF_ATTENDANCE` pasa a `true` por defecto (**actualizar la variable en Render si estaba en `false`**); cancelación o `NO_SHOW` no reintegra.
 > - **Agregados de wallet (CORE, 25/11).** `GET /internal/v1/wallets/aggregates` acepta `from` y `to` (ISO-8601; `from` incluido, `to` excluido) y `groupBy=month` (cada grupo trae `month`, mes calendario en hora argentina); responde `range: { from, to }`, y con `to`, `outstandingBalance` y `walletCount` son **a esa fecha**. Errores: `400 WALLET_AGGREGATES_INVALID_QUERY` (fecha inválida, `from >= to`, `groupBy` distinto de `month`). El gateway es `getAggregates({ from, to, groupBy? })` y las fechas se arman con `domain/services/wallet-range.service.ts` (`AAAA-MM-01T00:00:00-03:00`). El tablero financiero hace **una sola llamada** con `groupBy=month` para toda la ventana; el saldo del mes elegido es el `outstandingBalance` de esa llamada (cierre del mes) y el de los meses anteriores sale de los snapshots. Un movimiento revertido sigue en su grupo y la devolución va aparte (`REFUND`/`REVERSAL`): ingresos = DEBIT de servicios menos REFUND, que da el neto. Las secciones 4 a 7 y las preguntas 8 y 9 que digan un llamado por mes o que el backfill sólo sirve con mock están superadas.
 > - **Consumer.** El usuario de RabbitMQ sólo lee `analytics.*`: no se declara nada (sólo `checkQueue`). Nunca se hace `nack` (CORE no reintenta un nack y con requeue vuelve enseguida): un mensaje inválido o que no es JSON se guarda en `rejected_events` (motivo, `eventId` si se pudo leer y cuerpo original) y se hace `ack`; un error transitorio se reintenta en proceso y, si persiste, se cierra la conexión sin ack para que la reconexión con backoff reciba de nuevo los mensajes. Las menciones a «nack → DLQ» más abajo están superadas.
 > - **Snapshots.** Un mes sin datos (`walletCount: 0`) no se guarda; el ciclo siempre revisa el mes anterior y, con `WALLET_SNAPSHOT_BACKFILL_MONTHS=N`, los N anteriores.
@@ -162,7 +163,7 @@ Se leen una sola vez en `backend/src/shared/config.ts` (objeto `config` tipado y
 | `WALLET_SNAPSHOT_INTERVAL_MIN` | `360` | Frecuencia del job |
 | `WALLET_SNAPSHOT_BACKFILL_MONTHS` | `0` | Meses anteriores a reconstruir al arrancar: se pide un `to` por mes y se guarda el saldo de cierre real (CORE confirmó el 25/11 que `to` fija la fecha del saldo) |
 | `DASHBOARD_FIRST_MONTH` | `2026-03` | Primer mes del filtro de períodos (inicio de 2026-1C) |
-| `DINING_REVENUE_NET_OF_ATTENDANCE` | `false` | `true`: la facturación del comedor descuenta también lo restituido por asistencia (pregunta 25) |
+| `DINING_REVENUE_NET_OF_ATTENDANCE` | `true` | Definición de G4: facturado = compras + reservas cobradas − reintegros; el reintegro por asistencia (`refundAmount` o la reserva completa) se descuenta en el día de la asistencia (hora Argentina). `false`: no se descuenta |
 | `CORE_GATEWAY_SECRET` | *(vacío)* | Secreto compartido con el gateway de CORE. Con valor, `/api/v1/*` exige `X-Core-Signature` = HMAC-SHA256 hex de `MÉTODO\nRUTA\nSUB\nX-Correlation-Id\nX-Core-Timestamp` (RUTA completa sin query, SUB = `X-User-Id` = `sub` del JWT, timestamp en ms con tolerancia de 5 minutos; comparación en tiempo constante); falta o no coincide → `401 CORE_SIGNATURE_INVALID`. Vacío: no valida y lo avisa al arrancar. `/api/analytics/*` y `/api/auth/*` nunca la exigen |
 | `AUTH_COOKIE_SAMESITE` | `lax` | `none` sólo si SPA y backend quedan en sitios distintos (exige HTTPS) |
 
@@ -202,7 +203,7 @@ ACADEMIC_BASE_URL=
 WALLET_SNAPSHOT_ENABLED=true
 WALLET_SNAPSHOT_BACKFILL_MONTHS=6
 DASHBOARD_FIRST_MONTH=2026-03
-DINING_REVENUE_NET_OF_ATTENDANCE=false
+DINING_REVENUE_NET_OF_ATTENDANCE=true
 ```
 
 `WALLET_SNAPSHOT_BACKFILL_MONTHS=6` reconstruye el saldo de cierre de los 6 meses anteriores (con mock o con CORE real). `CORE_JWT_ISSUER` se deja con la URL de Railway porque es lo que dicen las Novedades; confirmar contra un JWT real.
@@ -219,12 +220,12 @@ Es el único formato de entrada, por cola o por el POST mock.
 |---|---|---|---|
 | `specVersion` | string | sí | `"1.0"` |
 | `eventId` | uuid | sí | Clave de idempotencia (PK del inbox) |
-| `eventType` | string | sí | `{source}.{entidad}.{acción}.v{n}`; el prefijo debe coincidir con `source` |
+| `eventType` | string | sí | `{source}.{uno o más segmentos}.v{n}` (minúsculas, números y guiones; 2 o 3 segmentos, p. ej. `academic.term-defined.v1`); el prefijo debe coincidir con `source`. Bien formado pero fuera del catálogo: ignorado con ack |
 | `source` | string | sí | Uno de `student, teacher, library, dining, store, events, academic, backoffice, core` |
 | `occurredAt` | datetime | sí | ISO 8601 UTC con `Z`. Cuándo pasó el hecho (no el envío) |
 | `subject` | string | no | `tipo/id` |
-| `correlationId` | uuid | no | Se loguea |
-| `causationId` | uuid \| null | no | |
+| `correlationId` | string | no | Texto no vacío cualquiera (UUID o `job-123`) |
+| `causationId` | string \| null | no | Igual |
 | `actor` | `{type, id}` | no | |
 | `data` | objeto | sí | Se valida contra la entrada del catálogo |
 
@@ -386,7 +387,7 @@ Cookie: nuestro backend reescribe `Path=/api/v1/auth` → `Path=/api/auth` y con
 
 **d) Verificación local del JWT** — `GET /.well-known/jwks.json`. Con `jose` (`createRemoteJWKSet` + `jwtVerify`): `RS256`, `issuer = CORE_JWT_ISSUER`, `audience = CORE_JWT_AUDIENCE`, `exp`. JWKS cacheado; sólo se refresca ante `kid` desconocido. Claims: `sub, sid, email, roles, permissions, careerIds, iss, aud, iat, exp, jti`. Los headers `X-User-*`, `X-Core-Timestamp`, `X-Core-Signature` del gateway son **dato auxiliar** (se loguea `X-Correlation-Id`); la autorización sale del JWT (Trello, «G5→G10 #6», 2026-10-20). No usamos `introspect` (los tableros son de sólo lectura): una baja tarda hasta 15 min en cortar el acceso directo.
 
-**e) Eventos históricos (sólo para `backfill`)** — `GET /internal/v1/events?type=&source=&from=&to=&cursor=&limit=`; permiso `events:read` (Novedades 04/11, p. 7). **La forma de la respuesta no está documentada**: se asume `{ items: [envelope], nextCursor }` (convención de paginación, CORE v1 §2); validar con el Swagger.
+**e) Eventos históricos (sólo para `backfill`)** — `GET /internal/v1/events?type=&source=&status=&from=&to=&cursor=&limit=`; permiso `events:read`. Respuesta confirmada por CORE (02/12): `{ items, nextCursor }`, de más nuevo a más viejo, `limit` 1..500 (default 100), `cursor` opaco (`nextCursor: null` al final), `from` incluido y `to` excluido (ISO-8601, fecha en que CORE recibió el evento). **Cada ítem es una fila del log** (`eventId`, `eventType`, `source`, `status`, `createdAt`...) y el envelope original está en `item.payload`.
 
 ### 4.2 Backoffice (G8)
 
@@ -694,8 +695,8 @@ model InboxEvent {
   source        String
   occurredAt    DateTime @map("occurred_at") @db.Timestamptz(3)
   subject       String?
-  correlationId String?  @map("correlation_id") @db.Uuid
-  causationId   String?  @map("causation_id") @db.Uuid
+  correlationId String?  @map("correlation_id")
+  causationId   String?  @map("causation_id")
   actor         Json?
   data          Json
   // OK | UNKNOWN_TYPE (sólo con INBOX_STORE_UNKNOWN)

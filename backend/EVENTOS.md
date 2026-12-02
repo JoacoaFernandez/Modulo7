@@ -36,12 +36,12 @@ reescribe `/api/v1/analytics/*` a `/api/v1/*`).
 |---|---|---|---|
 | `specVersion` | string | sí | `"1.0"` |
 | `eventId` | UUID | sí | Clave de idempotencia (se guarda en minúsculas) |
-| `eventType` | string | sí | `{source}.{entidad}.{acción}.v{n}`; el prefijo debe coincidir con `source` |
+| `eventType` | string | sí | `{source}.{uno o más segmentos}.v{n}`: segmentos en minúscula con letras, números y guiones, y el prefijo debe coincidir con `source`. Valen `dining.reservation.created.v1` (3 segmentos) y `academic.term-defined.v1` (2). Un tipo bien formado pero fuera del catálogo se descarta con ack (`202 IGNORED`), no se rechaza |
 | `source` | string | sí | `student`, `teacher`, `library`, `dining`, `store`, `events`, `academic`, `backoffice` o `core` |
 | `occurredAt` | datetime | sí | ISO 8601 UTC con `Z` (`2026-09-30T18:12:03.511Z`). Cuándo pasó el hecho, no cuándo se envió |
 | `subject` | string | no | `tipo/id` |
-| `correlationId` | UUID | no | Se loguea |
-| `causationId` | UUID \| null | no | |
+| `correlationId` | string | no | Cualquier texto no vacío (UUID o `job-123`); también null o ausente |
+| `causationId` | string \| null | no | Igual que `correlationId` |
 | `actor` | `{ type, id }` | no | |
 | `data` | objeto | sí | Se valida contra la entrada del catálogo (ver la tabla de tipos) |
 
@@ -174,6 +174,10 @@ catálogo de CORE v1), **declarado por el equipo emisor** o **propuesto, pendien
 Esta sección se genera con `npm run docs` desde `src/domain/entities/event-catalog.ts`.
 **No editar a mano**: cambiar el catálogo y regenerar.
 
+> **Tienda (`store.purchase.completed.v1`).** Los ítems llevan `productId`, `variantId`, `productName`, `quantity`, `unitPrice`, `color`, `size` y `sku`; `subtotal` y `category` son opcionales. El monto del ítem es `subtotal` si viene y, si no, `unitPrice × quantity` (`unitPrice` como texto decimal; se tolera un número). `total` y `currency` del envelope siguen como siempre.
+>
+> **Comedor.** Facturado = compras (`DINING_PURCHASE`) + reservas cobradas (`DINING_RESERVATION`) − reintegros. El reintegro es la devolución completa cuando la persona asiste (`dining.attendance.recorded.v1`, `refundAmount` opcional; si falta, el monto de la reserva) y se descuenta en el día de la asistencia (hora Argentina); si cancela o no se presenta (`NO_SHOW`) el cobro queda. Por defecto `DINING_REVENUE_NET_OF_ATTENDANCE=true`.
+
 <!-- payloads:start -->
 
 <!-- Generado por `npm run docs` desde event-catalog.ts: no editar a mano. -->
@@ -237,7 +241,7 @@ Esta sección se genera con `npm run docs` desde `src/domain/entities/event-cata
 
 - Estado: CORE oficial.
 - Tratamiento: se guarda.
-- Alimenta: Sólo con DINING_REVENUE_NET_OF_ATTENDANCE=true.
+- Alimenta: Facturación del comedor: el reintegro por asistencia se descuenta en el día de la asistencia (DINING_REVENUE_NET_OF_ATTENDANCE, por defecto true).
 - No se guarda: `data.userId` (redact).
 
 | Campo | Tipo | Obligatorio | Descripción |
@@ -281,13 +285,17 @@ Esta sección se genera con `npm run docs` desde `src/domain/entities/event-cata
 | `data.total` | `money` texto con 2 decimales | no | Total de la compra. |
 | `data.currency` | `string` | no | Moneda (ISO 4217). |
 | `data.siteId` | `uuid` | no | Id de la sede (opcional). |
-| `data.items` | `array` de objetos | sí | Ítems de la compra (propuesto: no está en CORE v1). |
+| `data.items` | `array` de objetos | sí | Ítems de la compra. Tienda (G5) manda unitPrice sin subtotal; el monto del ítem es subtotal si viene y, si no, unitPrice × quantity. |
 | `data.items[].productId` | `uuid` | sí | Id del producto. |
 | `data.items[].productName` | `string` | sí | Nombre del producto al momento de la compra. |
 | `data.items[].category` | `string` | no | Categoría. |
 | `data.items[].quantity` | `integer` | sí | Unidades. |
-| `data.items[].unitPrice` | `money` texto con 2 decimales | no | Precio unitario. |
-| `data.items[].subtotal` | `money` texto con 2 decimales | sí | Importe de la línea. |
+| `data.items[].unitPrice` | `decimal` texto (o número) con el monto | no | Precio unitario (texto decimal; se tolera un número). |
+| `data.items[].subtotal` | `decimal` texto (o número) con el monto | no | Importe de la línea (opcional: si falta, unitPrice × quantity). |
+| `data.items[].variantId` | `string` | no | Id de la variante (opcional; se acepta cualquier texto). |
+| `data.items[].color` | `string` | no | Color de la variante (opcional). |
+| `data.items[].size` | `string` | no | Talle de la variante (opcional). |
+| `data.items[].sku` | `string` | no | SKU (opcional). |
 
 #### `source: events`
 

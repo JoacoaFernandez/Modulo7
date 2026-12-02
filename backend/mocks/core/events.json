@@ -1,0 +1,87 @@
+[
+  {
+    "eventId": "b0a10000-0000-4000-8000-000000000001",
+    "eventType": "backoffice.location.upserted.v1",
+    "source": "backoffice",
+    "status": "DELIVERED",
+    "createdAt": "2026-11-10T14:00:01.200Z",
+    "payload": {
+      "specVersion": "1.0",
+      "eventId": "b0a10000-0000-4000-8000-000000000001",
+      "eventType": "backoffice.location.upserted.v1",
+      "source": "backoffice",
+      "occurredAt": "2026-11-10T14:00:00.000Z",
+      "data": {
+        "locationId": "7a41c2d8-0b6e-4f53-8d19-5e2a9c0f1b37",
+        "siteId": "3e9b0a12-55cc-4d77-9a01-6b2f8c4e1d90",
+        "name": "Aula Magna",
+        "capacity": 120,
+        "status": "ACTIVE"
+      }
+    }
+  },
+  {
+    "eventId": "b0a10000-0000-4000-8000-000000000002",
+    "eventType": "academic.term-defined.v1",
+    "source": "academic",
+    "status": "DELIVERED",
+    "createdAt": "2026-11-12T10:00:00.800Z",
+    "payload": {
+      "specVersion": "1.0",
+      "eventId": "b0a10000-0000-4000-8000-000000000002",
+      "eventType": "academic.term-defined.v1",
+      "source": "academic",
+      "occurredAt": "2026-11-12T10:00:00.000Z",
+      "data": {
+        "termId": "2026-2C"
+      },
+      "correlationId": "job-123"
+    }
+  },
+  {
+    "eventId": "b0a10000-0000-4000-8000-000000000003",
+    "eventType": "academic.exam-scheduled.v1",
+    "source": "academic",
+    "status": "DELIVERED",
+    "createdAt": "2026-11-15T09:00:00.000Z",
+    "payload": null
+  },
+  {
+    "eventId": "b0a10000-0000-4000-8000-000000000004",
+    "eventType": "backoffice.location.upserted.v1",
+    "source": "backoffice",
+    "status": "DELIVERED",
+    "createdAt": "2026-11-20T16:30:01.000Z",
+    "payload": {
+      "specVersion": "1.0",
+      "eventId": "b0a10000-0000-4000-8000-000000000004",
+      "eventType": "backoffice.location.upserted.v1",
+      "source": "backoffice",
+      "occurredAt": "2026-11-20T16:30:00.000Z",
+      "data": {
+        "locationId": "8b52d3e9-1c7f-4064-9e2a-6f3b0d1a2c48",
+        "siteId": "3e9b0a12-55cc-4d77-9a01-6b2f8c4e1d90",
+        "name": "Laboratorio 2",
+        "capacity": 30,
+        "status": "ACTIVE"
+      }
+    }
+  },
+  {
+    "eventId": "b0a10000-0000-4000-8000-000000000005",
+    "eventType": "backoffice.location.upserted.v1",
+    "source": "backoffice",
+    "status": "REJECTED",
+    "createdAt": "2026-11-25T11:00:00.500Z",
+    "payload": {
+      "specVersion": "1.0",
+      "eventId": "b0a10000-0000-4000-8000-000000000005",
+      "eventType": "backoffice.location.upserted.v1",
+      "source": "backoffice",
+      "occurredAt": "2026-11-25T11:00:00.000Z",
+      "data": {
+        "locationId": "9c63e4fa-2d80-4175-af3b-704c1e2b3d59"
+      }
+    }
+  }
+]

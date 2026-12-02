@@ -14,7 +14,7 @@ import { FinancialFilters } from "../../../domain/entities/filters.entity";
 import { KpiCard } from "../../../domain/entities/kpi.value-object";
 import { Period } from "../../../domain/entities/period.entity";
 import { Site } from "../../../domain/entities/site.entity";
-import { CoreWalletGateway, WalletAggregates } from "../../../domain/gateways/core-wallet.gateway";
+import { CoreWalletGateway, WalletAggregateGroup, WalletAggregates } from "../../../domain/gateways/core-wallet.gateway";
 import { periodWindow } from "../../../domain/services/period-catalog.service";
 import { walletMonthsQuery } from "../../../domain/services/wallet-range.service";
 import { DINING_INCLUDE_PURCHASES, EXPENSE_CONCEPTS, INCOME_CONCEPTS, REVERSAL_CONCEPTS, SERIES_LENGTH, TOP_PRODUCTS_LIMIT } from "../../config/dashboard.config";
@@ -50,8 +50,34 @@ function monthRange(month: Period): MonthRange {
   return range;
 }
 
-const sumGroups = (aggregates: WalletAggregates, type: string, keys: readonly string[]): number =>
-  aggregates.groups.filter((group) => group.type === type && keys.includes(group.key)).reduce((total, group) => total + Number(group.total), 0);
+const sumGroups = (groups: readonly WalletAggregateGroup[], type: string, keys: readonly string[]): number =>
+  groups.filter((group) => group.type === type && keys.includes(group.key)).reduce((total, group) => total + Number(group.total), 0);
+
+// Reversas (I-33, CORE): un movimiento revertido sigue entero en su grupo original y la reversa va aparte con
+// `originalConcept` y `reverses`. Neto de un concepto = total del grupo menos las reversas de ese concepto que actuaron
+// sobre ese lado (CREDIT: sueldo revertido, le quitó plata; DEBIT: reembolso, se la devolvió). Una reversa sin `reverses`
+// se asigna por el concepto (egreso → CREDIT, ingreso → DEBIT). Las `reverses: CREDIT` no son ingresos ni reembolsos:
+// sólo descuentan el crédito original.
+function reversalSide(group: WalletAggregateGroup): "CREDIT" | "DEBIT" | undefined {
+  if (group.reverses) return group.reverses;
+  if (group.originalConcept === undefined) return undefined;
+  if (EXPENSE_CONCEPTS.some((concept) => concept.key === group.originalConcept)) return "CREDIT";
+  if (INCOME_CONCEPTS.includes(group.originalConcept)) return "DEBIT";
+  return undefined;
+}
+
+const reversedOf = (groups: readonly WalletAggregateGroup[], side: "CREDIT" | "DEBIT", key: string): number =>
+  groups
+    .filter((group) => group.type === "REVERSAL" && group.originalConcept === key && reversalSide(group) === side)
+    .reduce((total, group) => total + Number(group.total), 0);
+
+// Neto de un concepto del lado `side` (nunca negativo).
+export const netOfConcept = (groups: readonly WalletAggregateGroup[], side: "CREDIT" | "DEBIT", key: string): number =>
+  Math.max(0, sumGroups(groups, side, [key]) - reversedOf(groups, side, key));
+
+// Reversas de formato viejo (REFUND sin originalConcept): se restan del total de ingresos como antes.
+const legacyReversals = (groups: readonly WalletAggregateGroup[]): number =>
+  groups.filter((group) => group.type === "REVERSAL" && REVERSAL_CONCEPTS.includes(group.key) && group.originalConcept === undefined).reduce((total, group) => total + Number(group.total), 0);
 
 // Cifras de un mes en ARS; `available: false` = CORE no respondió ese mes.
 interface MonthFigures {
@@ -64,9 +90,11 @@ interface MonthFigures {
 function figuresOf(aggregates: WalletAggregates | null): MonthFigures {
   if (!aggregates) return { available: false, income: 0, expense: 0, aggregates: null };
 
-  // Ingresos: cobros de servicios (DEBIT) menos devoluciones (REVERSAL), sin bajar de 0. Egresos: sueldos y becas (CREDIT).
-  const income = Math.max(0, sumGroups(aggregates, "DEBIT", INCOME_CONCEPTS) - sumGroups(aggregates, "REVERSAL", REVERSAL_CONCEPTS));
-  const expense = sumGroups(aggregates, "CREDIT", EXPENSE_CONCEPTS.map((concept) => concept.key));
+  // Ingresos: cobros de servicios (DEBIT) netos de sus devoluciones (REVERSAL con reverses DEBIT), más las devoluciones
+  // viejas sin originalConcept, sin bajar de 0. Egresos: sueldos y becas (CREDIT) netos de sus reversas (reverses CREDIT).
+  const groups = aggregates.groups;
+  const income = Math.max(0, INCOME_CONCEPTS.reduce((total, key) => total + netOfConcept(groups, "DEBIT", key), 0) - legacyReversals(groups));
+  const expense = EXPENSE_CONCEPTS.reduce((total, concept) => total + netOfConcept(groups, "CREDIT", concept.key), 0);
   return { available: true, income, expense, aggregates };
 }
 
@@ -208,7 +236,7 @@ export async function buildFinancialStats(prisma: PrismaClient, filters: Financi
   const selectedGroups = selectedPoint.figures.aggregates?.groups ?? [];
   const expenseAmounts = EXPENSE_CONCEPTS.map((concept) => ({
     ...concept,
-    amount: selectedGroups.filter((group) => group.type === "CREDIT" && group.key === concept.key).reduce((total, group) => total + Number(group.total), 0),
+    amount: netOfConcept(selectedGroups, "CREDIT", concept.key),
   })).filter((concept) => concept.amount > 0);
   const totalExpenses = expenseAmounts.reduce((total, concept) => total + concept.amount, 0);
   const administrativeExpenses: AdministrativeExpense[] = expenseAmounts.map(({ category, color, amount }) => ({

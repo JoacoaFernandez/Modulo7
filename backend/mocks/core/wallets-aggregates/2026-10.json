@@ -62,6 +62,22 @@
       "total": "393600.00"
     },
     {
+      "key": "REFUND",
+      "type": "REVERSAL",
+      "count": 2,
+      "total": "1010000.00",
+      "originalConcept": "PAYROLL",
+      "reverses": "CREDIT"
+    },
+    {
+      "key": "REFUND",
+      "type": "REVERSAL",
+      "count": 14,
+      "total": "96400.00",
+      "originalConcept": "DINING_RESERVATION",
+      "reverses": "DEBIT"
+    },
+    {
       "key": "ADJUSTMENT",
       "type": "CREDIT",
       "count": 3,

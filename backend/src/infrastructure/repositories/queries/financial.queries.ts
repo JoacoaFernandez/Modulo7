@@ -25,7 +25,9 @@ export async function queryTopProducts(prisma: PrismaClient, month: MonthRange, 
     WITH lines AS (
       SELECT e.occurred_at, item->>'productId' AS product_id, item->>'productName' AS product_name,
         NULLIF(item->>'category', '') AS category,
-        (item->>'quantity')::numeric AS quantity, (item->>'subtotal')::numeric AS subtotal
+        (item->>'quantity')::numeric AS quantity,
+        -- Monto del ítem: subtotal si viene; Tienda (G5) no lo manda y entonces es unitPrice × quantity.
+        COALESCE((item->>'subtotal')::numeric, (item->>'unitPrice')::numeric * (item->>'quantity')::numeric, 0) AS subtotal
       FROM inbox_events e, jsonb_array_elements(e.data->'items') AS item
       WHERE e.event_type = 'store.purchase.completed.v1'
         AND e.occurred_at >= ${month.start}::timestamptz AND e.occurred_at < ${month.end}::timestamptz
@@ -47,14 +49,15 @@ export async function queryTopProducts(prisma: PrismaClient, month: MonthRange, 
   }));
 }
 
-// Facturación y tickets de comedor por sede y mes (definición a validar con la cátedra y G4):
-//   facturación = reservas confirmadas + compras del comedor (dining.purchase.completed.v1) del mes y la sede;
-//   tickets = reservas confirmadas + compras (cuentan ambas); ticket promedio = facturación / tickets.
-// Reserva confirmada: creada en el rango y sin su cancelación (cruce por reservationId, sin límite de fecha). Una
-// cancelación con reason "NO_SHOW" es una ausencia sin reintegro: la reserva se sigue facturando. Las compras se
-// pueden excluir con DINING_INCLUDE_PURCHASES (dashboard.config.ts). Con `netOfAttendance`, la asistencia descuenta
-// lo restituido: `refundAmount` si el evento lo trae y, si no, el monto completo de la reserva (y entonces no
-// cuenta como ticket). Sin filtro de sede: el tablero muestra todas las sedes y el filtro sólo resalta.
+// Facturación y tickets de comedor por sede y mes. Definición de G4 (Comedor):
+//   facturado = compras (dining.purchase.completed.v1, DINING_PURCHASE) + reservas cobradas (DINING_RESERVATION) − reintegros.
+// El reintegro es la devolución completa cuando la persona asiste (dining.attendance.recorded.v1, con `refundAmount`
+// opcional: si no viene es el monto de la reserva) y se descuenta en el mes de la ASISTENCIA (hora Argentina), no en el
+// de la reserva. Si cancela o no se presenta (reason "NO_SHOW") el cobro queda: la reserva se sigue facturando.
+// Reserva cobrada: creada en el rango y sin su cancelación (cruce por reservationId, sin límite de fecha). Tickets =
+// reservas cobradas no reintegradas por completo + compras; ticket promedio = facturación / tickets. Las compras se pueden
+// excluir con DINING_INCLUDE_PURCHASES (dashboard.config.ts) y los reintegros con DINING_REVENUE_NET_OF_ATTENDANCE=false
+// (por defecto true). Sin filtro de sede: el tablero muestra todas las sedes y el filtro sólo resalta.
 export async function queryDiningRevenue(
   prisma: PrismaClient,
   from: string,
@@ -69,24 +72,34 @@ export async function queryDiningRevenue(
         (data->>'amount')::numeric AS amount, occurred_at
       FROM inbox_events
       WHERE event_type = 'dining.reservation.created.v1'
-        AND occurred_at >= ${from}::timestamptz AND occurred_at < ${to}::timestamptz
       ORDER BY data->>'reservationId', occurred_at
     ),
-    lines AS (
-      SELECT r.site_id, r.occurred_at, r.amount - CASE WHEN att.refund IS NULL THEN 0 ELSE LEAST(att.refund, r.amount) END AS revenue,
-             (att.refund IS NULL OR att.refund < r.amount) AS is_ticket
-      FROM res r
-      LEFT JOIN LATERAL (
-        SELECT MAX(COALESCE(NULLIF(a.data->>'refundAmount', '')::numeric, r.amount)) AS refund
-        FROM inbox_events a
-        WHERE ${netOfAttendance ? Prisma.sql`TRUE` : Prisma.sql`FALSE`}
-          AND a.event_type = 'dining.attendance.recorded.v1'
-          AND a.data->>'reservationId' = r.reservation_id
-      ) att ON TRUE
+    charged AS (
+      SELECT r.* FROM res r
       WHERE NOT EXISTS (SELECT 1 FROM inbox_events c
                         WHERE c.event_type = 'dining.reservation.cancelled.v1'
                           AND c.data->>'reservationId' = r.reservation_id
                           AND COALESCE(c.data->>'reason', '') <> 'NO_SHOW')
+    ),
+    refunds AS (
+      SELECT DISTINCT ON (r.reservation_id)
+        r.reservation_id, r.site_id, r.amount,
+        LEAST(COALESCE(NULLIF(a.data->>'refundAmount', '')::numeric, r.amount), r.amount) AS refund,
+        COALESCE(NULLIF(a.data->>'attendedAt', '')::timestamptz, a.occurred_at) AS refunded_at
+      FROM charged r
+      JOIN inbox_events a ON a.event_type = 'dining.attendance.recorded.v1' AND a.data->>'reservationId' = r.reservation_id
+      WHERE ${netOfAttendance ? Prisma.sql`TRUE` : Prisma.sql`FALSE`}
+      ORDER BY r.reservation_id, a.occurred_at
+    ),
+    lines AS (
+      SELECT r.site_id, r.occurred_at, r.amount AS revenue,
+             NOT EXISTS (SELECT 1 FROM refunds f WHERE f.reservation_id = r.reservation_id AND f.refund >= r.amount) AS is_ticket
+      FROM charged r
+      WHERE r.occurred_at >= ${from}::timestamptz AND r.occurred_at < ${to}::timestamptz
+      UNION ALL
+      SELECT f.site_id, f.refunded_at AS occurred_at, -f.refund AS revenue, FALSE AS is_ticket
+      FROM refunds f
+      WHERE f.refunded_at >= ${from}::timestamptz AND f.refunded_at < ${to}::timestamptz
       ${
         includePurchases
           ? Prisma.sql`UNION ALL

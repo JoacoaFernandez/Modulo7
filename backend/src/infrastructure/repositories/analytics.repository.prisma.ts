@@ -32,7 +32,7 @@ export interface RepositoryDeps {
   catalog: AcademicCatalogService;
   // DASHBOARD_FIRST_MONTH (AAAA-MM): primer mes del filtro de períodos.
   firstMonth: string;
-  // DINING_REVENUE_NET_OF_ATTENDANCE.
+  // DINING_REVENUE_NET_OF_ATTENDANCE (por defecto true).
   diningNetOfAttendance: boolean;
   // Reloj inyectable (los tests lo fijan).
   now?: () => Date;

@@ -54,6 +54,22 @@
       "type": "REVERSAL",
       "count": 12,
       "total": "58500.00"
+    },
+    {
+      "key": "REFUND",
+      "type": "REVERSAL",
+      "count": 1,
+      "total": "250000.00",
+      "originalConcept": "PAYROLL",
+      "reverses": "CREDIT"
+    },
+    {
+      "key": "REFUND",
+      "type": "REVERSAL",
+      "count": 9,
+      "total": "117000.00",
+      "originalConcept": "EVENT_REGISTRATION",
+      "reverses": "DEBIT"
     }
   ]
 }

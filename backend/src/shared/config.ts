@@ -124,7 +124,9 @@ function load() {
     },
     dashboard: {
       firstMonth: text("DASHBOARD_FIRST_MONTH") ?? "2026-03",
-      diningRevenueNetOfAttendance: bool("DINING_REVENUE_NET_OF_ATTENDANCE", false),
+      // Definición de G4: facturado = compras + reservas cobradas − reintegros; el reintegro por asistencia se descuenta
+      // en el día de la asistencia (hora Argentina). En false no se descuenta (ver queryDiningRevenue).
+      diningRevenueNetOfAttendance: bool("DINING_REVENUE_NET_OF_ATTENDANCE", true),
     },
     authCookieSameSite: sameSite,
   };

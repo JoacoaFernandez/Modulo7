@@ -109,7 +109,7 @@ function exampleValue(field: FieldSpec): unknown {
     case "boolean": return true;
     case "date": return "2026-11-04";
     case "datetime": return "2026-11-04T15:00:00.000Z";
-    case "money": return "1000.00";
+    case "money": case "decimal": return "1000.00";
     case "uuid": return GUID;
     case "object": return exampleObject(field.fields ?? []);
     case "array": return [exampleObject(field.fields ?? [])];

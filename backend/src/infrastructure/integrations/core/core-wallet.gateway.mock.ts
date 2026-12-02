@@ -32,12 +32,12 @@ export class CoreWalletGatewayMock implements CoreWalletGateway {
 
     let groups: WalletAggregateGroup[];
     if (groupBy === "month") {
-      groups = contents.flatMap((content, index) => content.groups.map((group) => ({ key: group.key, type: group.type, month: months[index], count: group.count, total: group.total })));
+      groups = contents.flatMap((content, index) => content.groups.map((group) => ({ ...group, month: months[index] })));
     } else {
       const byKey = new Map<string, { group: WalletAggregateGroup; total: number }>();
       for (const group of contents.flatMap((content) => content.groups)) {
-        const id = `${group.type}|${group.key}`;
-        const entry = byKey.get(id) ?? { group: { key: group.key, type: group.type, count: 0, total: "0.00" }, total: 0 };
+        const id = `${group.type}|${group.key}|${group.originalConcept ?? ""}|${group.reverses ?? ""}`;
+        const entry = byKey.get(id) ?? { group: { ...group, count: 0, total: "0.00" }, total: 0 };
         entry.group.count += group.count;
         entry.total += Number(group.total);
         byKey.set(id, entry);

@@ -16,6 +16,7 @@ import { CachedAcademicGateway, CachedBackofficeGateway, CachedWalletGateway } f
 import { CoreAuthGatewayHttp } from "./core/core-auth.gateway.http";
 import { CoreAuthGatewayMock } from "./core/core-auth.gateway.mock";
 import { CoreEventsGatewayHttp } from "./core/core-events.gateway.http";
+import { CoreEventsGatewayMock } from "./core/core-events.gateway.mock";
 import { CoreWalletGatewayHttp } from "./core/core-wallet.gateway.http";
 import { CoreWalletGatewayMock } from "./core/core-wallet.gateway.mock";
 import { JwksTokenVerifier } from "./core/jwks-token-verifier";
@@ -49,8 +50,8 @@ export const coreWalletGateway: CoreWalletGateway = config.mocks.core
   ? new CoreWalletGatewayMock(store)
   : new CachedWalletGateway(new CoreWalletGatewayHttp(coreAuthenticated), config.cacheTtlSeconds);
 
-// Sólo existe con CORE real (el script de backfill lo exige).
-export const coreEventsGateway: CoreEventsGateway | null = config.mocks.core ? null : new CoreEventsGatewayHttp(coreAuthenticated);
+// Event log de CORE (sólo lo usa el script de backfill).
+export const coreEventsGateway: CoreEventsGateway = config.mocks.core ? new CoreEventsGatewayMock(store) : new CoreEventsGatewayHttp(coreAuthenticated);
 
 export const backofficeGateway: BackofficeGateway = config.mocks.backoffice
   ? new BackofficeGatewayMock(store)

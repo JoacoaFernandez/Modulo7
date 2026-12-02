@@ -144,8 +144,30 @@ for (const month of list("core/wallets-aggregates/x.json").filter((name) => /^\d
     if (shape(file, `groups[${index}]`, group, { key: "string", type: "string", count: "int", total: "money" })) {
       if ("month" in (group as Obj)) fail(file, `groups[${index}] no lleva "month": el mock lo agrega con groupBy=month`);
       if (!["CREDIT", "DEBIT", "REVERSAL"].includes(String(group.type))) fail(file, `groups[${index}].type inválido (${group.type})`);
+      // originalConcept y reverses (I-33) sólo van en las reversas, y juntos.
+      const reversal = group as Obj;
+      if ("originalConcept" in reversal || "reverses" in reversal) {
+        if (reversal.type !== "REVERSAL") fail(file, `groups[${index}]: originalConcept/reverses sólo van en grupos REVERSAL`);
+        if (typeof reversal.originalConcept !== "string" || !["CREDIT", "DEBIT"].includes(String(reversal.reverses))) {
+          fail(file, `groups[${index}]: originalConcept (texto) y reverses (CREDIT | DEBIT) van juntos`);
+        }
+      }
     }
   });
+}
+
+// Event log de CORE (backfill): filas con datos de CORE y el envelope original en `payload`. Opcional.
+{
+  const file = "core/events.json";
+  if (existsSync(path.join(MOCKS_DIR, file))) {
+    const seen = new Set<string>();
+    array(file, read(file)).forEach((row, index) => {
+      if (!shape(file, `[${index}]`, row, { eventId: "uuid", eventType: "string", source: "string", status: "string", createdAt: "string" })) return;
+      if (seen.has(String(row.eventId))) fail(file, `[${index}].eventId repetido`);
+      seen.add(String(row.eventId));
+      if (Number.isNaN(Date.parse(String(row.createdAt)))) fail(file, `[${index}].createdAt no es una fecha ISO-8601`);
+    });
+  }
 }
 
 // ---------------------------------------------------------------------------------------------

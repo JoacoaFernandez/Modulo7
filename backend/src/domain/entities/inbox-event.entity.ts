@@ -6,12 +6,13 @@ export interface EventEnvelope {
   specVersion: string;
   // Clave de idempotencia (UUID).
   eventId: string;
-  // {source}.{entidad}.{acción}.v{n}
+  // {source}.{uno o más segmentos}.v{n}
   eventType: string;
   source: CoreSource;
   // ISO 8601 UTC: cuándo pasó el hecho (no el envío).
   occurredAt: string;
   subject?: string;
+  // Ids opacos: UUID o cualquier texto no vacío ("job-123").
   correlationId?: string;
   causationId?: string | null;
   actor?: { type: string; id: string };

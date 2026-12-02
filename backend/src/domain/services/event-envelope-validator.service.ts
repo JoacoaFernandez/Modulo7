@@ -8,7 +8,9 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const DATETIME_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
 const MONEY_PATTERN = /^\d+\.\d{2}$/;
-const EVENT_TYPE_PATTERN = /^([a-z]+)\.[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*\.v\d+$/;
+// {source}.{uno o más segmentos}.v{n}: CORE acepta tanto 3 segmentos (dining.reservation.created.v1) como 2
+// (academic.term-defined.v1). El prefijo debe ser el source.
+const EVENT_TYPE_PATTERN = /^([a-z]+)(\.[a-z][a-z0-9-]*)+\.v\d+$/;
 
 export type EnvelopeValidation =
   // `entry` es undefined si el eventType no está en el catálogo.
@@ -30,11 +32,11 @@ export function validateEnvelope(raw: unknown): EnvelopeValidation {
 
   const eventType = raw.eventType;
   if (typeof eventType !== "string") {
-    problems.push("eventType es obligatorio y debe ser un texto {source}.{entidad}.{acción}.v{n}.");
+    problems.push("eventType es obligatorio y debe ser un texto {source}.{segmentos}.v{n}.");
   } else {
     const match = EVENT_TYPE_PATTERN.exec(eventType);
     if (!match) {
-      problems.push(`eventType "${eventType}" inválido: el formato es {source}.{entidad}.{acción}.v{n}.`);
+      problems.push(`eventType "${eventType}" inválido: el formato es {source}.{segmentos}.v{n}.`);
     } else if (isCoreSource(raw.source) && match[1] !== raw.source) {
       problems.push(`eventType "${eventType}" no coincide con source "${raw.source}": el prefijo debe ser el source.`);
     }
@@ -47,11 +49,12 @@ export function validateEnvelope(raw: unknown): EnvelopeValidation {
   if (raw.subject !== undefined && raw.subject !== null && typeof raw.subject !== "string") {
     problems.push("subject debe ser un texto.");
   }
-  if (raw.correlationId !== undefined && raw.correlationId !== null && !isUuid(raw.correlationId)) {
-    problems.push("correlationId debe ser un UUID.");
+  // correlationId y causationId son ids opacos: CORE y los módulos mandan UUID pero también textos como "job-123".
+  if (raw.correlationId !== undefined && raw.correlationId !== null && !isNonEmptyString(raw.correlationId)) {
+    problems.push("correlationId debe ser un texto no vacío.");
   }
-  if (raw.causationId !== undefined && raw.causationId !== null && !isUuid(raw.causationId)) {
-    problems.push("causationId debe ser un UUID o null.");
+  if (raw.causationId !== undefined && raw.causationId !== null && !isNonEmptyString(raw.causationId)) {
+    problems.push("causationId debe ser un texto no vacío o null.");
   }
   if (raw.actor !== undefined && raw.actor !== null) {
     if (!isPlainObject(raw.actor) || typeof raw.actor.type !== "string" || typeof raw.actor.id !== "string") {
@@ -134,6 +137,9 @@ function validateField(field: FieldSpec, value: unknown, path: string, problems:
         problems.push(`${path} debe ser un monto como texto con dos decimales ("1500.00"), nunca un número.`);
       }
       return;
+    case "decimal":
+      if (!isDecimal(value)) problems.push(`${path} debe ser un monto decimal (texto como "2500.00"; se tolera un número).`);
+      return;
     case "integer":
       if (typeof value !== "number" || !Number.isInteger(value)) problems.push(`${path} debe ser un entero.`);
       else checkRange(field, value, path, problems);
@@ -179,6 +185,15 @@ function describeType(field: FieldSpec): string {
 
 function isUuid(value: unknown): value is string {
   return typeof value === "string" && UUID_PATTERN.test(value);
+}
+
+function isDecimal(value: unknown): boolean {
+  if (typeof value === "number") return Number.isFinite(value) && value >= 0;
+  return typeof value === "string" && /^\d+(\.\d+)?$/.test(value);
+}
+
+function isNonEmptyString(value: unknown): value is string {
+  return typeof value === "string" && value.trim() !== "";
 }
 
 function isDatetime(value: string): boolean {

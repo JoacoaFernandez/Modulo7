@@ -1,7 +1,7 @@
 // Domain entities: core business objects, independent of frameworks and infrastructure.
 
 // Tipos de dato que puede llevar un campo de `data`. `date` es AAAA-MM-DD (sin hora); `datetime` es ISO 8601 UTC
-// con `Z`; `money` es un string decimal (`^\d+\.\d{2}$`, nunca número); `uuid` y `integer` se validan por formato.
+// con `Z`; `money` es un string decimal (`^\d+\.\d{2}$`, nunca número); `decimal` es un monto tolerante (string decimal o número, sin exigir 2 decimales); `uuid` y `integer` se validan por formato.
 export type FieldType =
   | "string"
   | "number"
@@ -12,6 +12,7 @@ export type FieldType =
   | "uuid"
   | "datetime"
   | "money"
+  | "decimal"
   | "integer";
 
 export interface FieldSpec {
