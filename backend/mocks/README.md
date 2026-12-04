@@ -19,8 +19,8 @@ Cada archivo se lee **en cada llamada** (sin caché ni watcher): editar un `.jso
 | G9 `carreras/{id}/planes` | `academic/planes/<carreraId>.json` | `404 RESOURCE_NOT_FOUND` |
 | G9 `planes/{id}/asignaturas` | `academic/asignaturas/<planId>.json` | lista vacía |
 | G9 `cursos?periodoId=8` | `academic/cursos/8.json` | lista vacía |
-| G9 `cursos/{id}` | `academic/curso-detalle/<cursoId>.json` | `404 RESOURCE_NOT_FOUND` |
-| G9 `resultados-cursada?periodId=8` | `academic/resultados-cursada/8.json` (`{ "items": [...], "nextCursor": null }` o directamente la lista; el mock lo devuelve en una sola página). Lo usa `npm run backfill:results`; sólo se generan los dos últimos períodos | lista vacía |
+| G9 `cursos/{id}` | `academic/curso-detalle/<cursoId>.json` (shape real: `{curso, docentes: [{id, docenteId, rol}], inscripciones}`) | `404 RESOURCE_NOT_FOUND` |
+| G9 `resultados-cursada?periodId=8` | `academic/resultados-cursada/8.json` (`{ "items": [...], "nextCursor": null }` o directamente la lista; el mock lo devuelve en una sola página). Cada item con el formato real de G9 (`termId`, `enrollmentId`, `passed`, `resultDate` y `finalGrade` pueden ser `null`, estados no finales `REGULAR`/`BAJA`/`INSCRIPTO`/`CURSANDO`). Lo usa `npm run backfill:results`; sólo se generan los dos últimos períodos | lista vacía |
 
 Las claves de archivo sólo aceptan letras, números, `_` y `-`. Un JSON mal formado da `500` con la ruta del archivo en el mensaje.
 
@@ -68,6 +68,7 @@ npm run mocks:generate -- --dry-run         # informa qué haría
 npm run mocks:generate -- --only-new        # escribe sólo los archivos que faltan y no toca los que difieren
 npm run mocks:generate -- --force           # sobrescribe los archivos que difieren
 npm run mocks:generate -- --force --prune   # además borra archivos de las carpetas generadas que ya no corresponden
+npm run mocks:migrate-academic              # lleva mocks/academic/ al shape real de G9 sin perder datos ni pisar ediciones (idempotente; --dry-run)
 npm run mocks:check                         # valida el shape de cada archivo y que los ids referenciados existan
 ```
 

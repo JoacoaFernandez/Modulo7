@@ -60,6 +60,7 @@ npm run db:migrate      # prisma migrate dev
 npm run db:demo         # carga el demo (~42 mil envelopes v1 + snapshots de saldo); re-ejecutable
 npm run db:demo:clear   # borra sólo el demo
 npm run mocks:generate  # regenera backend/mocks desde demo/ (no pisa ediciones; --force, --dry-run, --prune)
+npm run mocks:migrate-academic # agrega a mocks/academic/ los campos del shape real de G9 sin pisar ediciones (idempotente)
 npm run mocks:check     # valida el shape de los mocks y que los ids de los eventos del demo existan
 npm run docs            # regenera la tabla de tipos de EVENTOS.md y la colección de Postman
 npm run docs:payloads   # sólo EVENTOS.md

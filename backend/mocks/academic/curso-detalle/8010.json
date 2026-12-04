@@ -9,15 +9,28 @@
     "periodo": {
       "id": 8,
       "anio": 2026,
-      "numero": 2
+      "numero": 2,
+      "fechaInicio": "2026-08-10",
+      "fechaFin": "2026-12-12",
+      "inscripcionDesde": "2026-07-06",
+      "inscripcionHasta": "2026-08-07"
     },
     "sedeId": 2,
-    "estado": "FINALIZADO"
+    "estado": "FINALIZADO",
+    "codigo": "MAT-102-PIN-A",
+    "modalidad": "PRESENCIAL",
+    "cupoMaximo": 35,
+    "inscriptosActivos": 27,
+    "sedeNombre": "Sede Pinamar",
+    "fechaInicio": "2026-08-10",
+    "fechaFin": "2026-12-12"
   },
   "docentes": [
     {
       "docenteId": "02d00000-0000-4000-8000-000000000007",
-      "rol": "TITULAR"
+      "rol": "TITULAR",
+      "id": 80101
     }
-  ]
+  ],
+  "inscripciones": []
 }

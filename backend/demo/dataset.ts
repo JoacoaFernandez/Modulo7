@@ -113,6 +113,11 @@ function hashHex(text: string): string {
   return createHash("sha1").update(`uadenet-demo-v1:${text}`).digest("hex");
 }
 
+// Id de inscripción (de G9) estable por (curso, alumno); numérico como texto. Lo usan el demo y la migración de mocks.
+export function enrollmentIdOf(courseId: string | number, studentId: string): string {
+  return String(parseInt(hashHex(`enrollment:${courseId}:${studentId}`).slice(0, 6), 16));
+}
+
 // eventId estable derivado de una clave: re-ejecutar el seed produce los mismos ids (idempotencia) y todos llevan el
 // prefijo DEMO_EVENT_ID_PREFIX, que usa `--clear` para borrar sólo el demo.
 export function demoEventId(key: string): string {
@@ -324,6 +329,7 @@ function buildAcademic(out: Emitter): DemoCourse[] {
       const courseData = {
         courseId: String(course.id),
         subjectId: String(course.asignaturaId),
+        termId: String(period.id),
         periodId: String(period.id),
         subjectCode: subject.code,
         subjectName: subject.name,
@@ -335,6 +341,8 @@ function buildAcademic(out: Emitter): DemoCourse[] {
           ...(course.auxiliar ? [{ teacherId: course.auxiliar.id, role: "AUXILIAR" }] : []),
         ],
       };
+      // Inscripción (id de G9) estable por (curso, alumno) y `passed` según el estado, sin consumir el azar.
+      const enrollmentOf = (studentId: string) => ({ enrollmentId: enrollmentIdOf(course.id, studentId) });
       // Sin consumir el azar (el demo no cambia): una fracción estable por (curso, alumno, motivo).
       const fraction = (reason: string, studentId: string) => parseInt(hashHex(`${reason}:${course.id}:${studentId}`).slice(0, 6), 16) / 0xffffff;
 
@@ -347,7 +355,7 @@ function buildAcademic(out: Emitter): DemoCourse[] {
             "academic",
             "academic.course-result.published.v1",
             resultsAt + index * 3 * MIN,
-            { studentId, ...courseData, finalGrade: null, status: "BAJA", resultDate: argDate(resultsAt) },
+            { studentId, ...courseData, ...enrollmentOf(studentId), passed: false, finalGrade: null, status: "BAJA", resultDate: argDate(resultsAt) },
             `course/${course.id}`,
           );
         });
@@ -358,7 +366,7 @@ function buildAcademic(out: Emitter): DemoCourse[] {
         // Algunos desaprobados quedan LIBRES (sin nota): cuentan igual en la tasa.
         const libre = !approved && fraction("libre", studentId) < 0.08;
         const grade = rng.weighted(approved ? NOTAS_APROBADO : NOTAS_DESAPROBADO);
-        const base = { studentId, ...courseData };
+        const base = { studentId, ...courseData, ...enrollmentOf(studentId) };
         // Un REGULAR previo a la nota final: la cursada se aprobó y falta el final; el último estado es el que vale.
         if (fraction("regular", studentId) < 0.03) {
           out.emit(
@@ -366,45 +374,19 @@ function buildAcademic(out: Emitter): DemoCourse[] {
             "academic",
             "academic.course-result.published.v1",
             publishedAt - 3 * DAY,
-            { ...base, finalGrade: null, status: "REGULAR", resultDate: argDate(publishedAt - 3 * DAY) },
+            { ...base, passed: false, finalGrade: null, status: "REGULAR", resultDate: argDate(publishedAt - 3 * DAY) },
             `course/${course.id}`,
           );
         }
         const status = approved ? "APROBADO" : libre ? "LIBRE" : "DESAPROBADO";
-        // En el cuatrimestre en curso, un curso de cada ocho llega como lo propuso CORE: lo publica el Portal Docente
-        // (teacher.course-result.published.v1, un docente por evento y, en la mitad de esos cursos, sin periodId: el
-        // cuatrimestre sale de la fecha). El resultado vale igual: no cambia la tasa.
-        if (current && course.id % 8 === 0) {
-          out.emit(
-            `res:${course.id}:${studentId}`,
-            "teacher",
-            "teacher.course-result.published.v1",
-            publishedAt,
-            {
-              studentId,
-              courseId: courseData.courseId,
-              subjectId: courseData.subjectId,
-              ...(course.id % 16 === 0 ? {} : { periodId: courseData.periodId }),
-              subjectCode: courseData.subjectCode,
-              subjectName: courseData.subjectName,
-              siteId: courseData.siteId,
-              teacherId: teacher.id,
-              result: status,
-              finalGrade: libre ? null : grade,
-              publishedAt: iso(publishedAt),
-            },
-            `course/${course.id}`,
-          );
-        } else {
-          out.emit(
-            `res:${course.id}:${studentId}`,
-            "academic",
-            "academic.course-result.published.v1",
-            publishedAt,
-            { ...base, finalGrade: libre ? null : grade, status, resultDate: argDate(publishedAt) },
-            `course/${course.id}`,
-          );
-        }
+        out.emit(
+          `res:${course.id}:${studentId}`,
+          "academic",
+          "academic.course-result.published.v1",
+          publishedAt,
+          { ...base, passed: status === "APROBADO", finalGrade: libre ? null : grade, status, resultDate: argDate(publishedAt) },
+          `course/${course.id}`,
+        );
 
         // Corrección de nota: se republica con eventId nuevo y gana el último por (alumno, curso). Casi siempre un
         // desaprobado que pasa a aprobado tras revisar el examen.
@@ -417,7 +399,7 @@ function buildAcademic(out: Emitter): DemoCourse[] {
               "academic",
               "academic.course-result.published.v1",
               publishedAt + (4 + rng.next() * 14) * DAY,
-              { ...base, finalGrade: toApproved ? 4 : 3, status: toApproved ? "APROBADO" : "DESAPROBADO", resultDate: argDate(publishedAt + 5 * DAY) },
+              { ...base, passed: toApproved, finalGrade: toApproved ? 4 : 3, status: toApproved ? "APROBADO" : "DESAPROBADO", resultDate: argDate(publishedAt + 5 * DAY) },
               `course/${course.id}`,
             );
           }

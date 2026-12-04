@@ -6,8 +6,8 @@ import { EventEnvelope } from "../entities/inbox-event.entity";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-const DATETIME_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
-const MONEY_PATTERN = /^\d+\.\d{2}$/;
+// ISO 8601 con zona obligatoria: `Z` u offset (+hh:mm / -hh:mm). Sin zona se rechaza.
+const DATETIME_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:?\d{2})$/;
 // {source}.{uno o más segmentos}.v{n}: CORE acepta tanto 3 segmentos (dining.reservation.created.v1) como 2
 // (academic.term-defined.v1). El prefijo debe ser el source.
 const EVENT_TYPE_PATTERN = /^([a-z]+)(\.[a-z][a-z0-9-]*)+\.v\d+$/;
@@ -43,7 +43,7 @@ export function validateEnvelope(raw: unknown): EnvelopeValidation {
   }
 
   if (typeof raw.occurredAt !== "string" || !isDatetime(raw.occurredAt)) {
-    problems.push("occurredAt es obligatorio y debe ser una fecha ISO 8601 UTC con Z (2026-09-30T18:12:03.511Z).");
+    problems.push("occurredAt es obligatorio y debe ser una fecha ISO 8601 con zona: Z u offset (2026-09-30T18:12:03.511Z o 2026-09-30T15:12:03-03:00).");
   }
 
   if (raw.subject !== undefined && raw.subject !== null && typeof raw.subject !== "string") {
@@ -71,7 +71,8 @@ export function validateEnvelope(raw: unknown): EnvelopeValidation {
     eventId: (raw.eventId as string).toLowerCase(),
     eventType: raw.eventType as string,
     source: raw.source as EventEnvelope["source"],
-    occurredAt: raw.occurredAt as string,
+    // Con offset se normaliza a UTC (es lo que se guarda).
+    occurredAt: new Date(raw.occurredAt as string).toISOString(),
     ...(typeof raw.subject === "string" && { subject: raw.subject }),
     ...(typeof raw.correlationId === "string" && { correlationId: raw.correlationId }),
     ...(raw.causationId !== undefined && { causationId: raw.causationId as string | null }),
@@ -134,13 +135,12 @@ function validateField(field: FieldSpec, value: unknown, path: string, problems:
       return;
     case "datetime":
       if (typeof value !== "string" || !isDatetime(value)) {
-        problems.push(`${path} debe ser una fecha ISO 8601 UTC con Z.`);
+        problems.push(`${path} debe ser una fecha ISO 8601 con zona (Z u offset).`);
       }
       return;
     case "money":
-      if (typeof value !== "string" || !MONEY_PATTERN.test(value)) {
-        problems.push(`${path} debe ser un monto como texto con dos decimales ("1500.00"), nunca un número.`);
-      }
+      // Cualquier decimal en texto ("2000", "1500.5", "1500.00") y también un número.
+      if (!isDecimal(value)) problems.push(`${path} debe ser un monto decimal (texto como "1500.00" o "2000"; se tolera un número).`);
       return;
     case "decimal":
       if (!isDecimal(value)) problems.push(`${path} debe ser un monto decimal (texto como "2500.00"; se tolera un número).`);
@@ -157,7 +157,8 @@ function validateField(field: FieldSpec, value: unknown, path: string, problems:
       if (typeof value !== "boolean") problems.push(`${path} debe ser true o false.`);
       return;
     case "date":
-      if (typeof value !== "string" || !DATE_PATTERN.test(value) || Number.isNaN(Date.parse(value))) {
+      // AAAA-MM-DD; se tolera un ISO 8601 con hora y zona (se usa el día).
+      if (typeof value !== "string" || !(DATE_PATTERN.test(value) ? !Number.isNaN(Date.parse(value)) : isDatetime(value))) {
         problems.push(`${path} debe ser una fecha AAAA-MM-DD.`);
       }
       return;

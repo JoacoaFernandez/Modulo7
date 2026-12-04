@@ -80,62 +80,52 @@ const entry = (e: EventCatalogEntry): EventCatalogEntry => e;
 export const EVENT_CATALOG: readonly EventCatalogEntry[] = [
   // --- Eventos que se persisten (sección 3.2) ---
   entry({
+    // Productor único del resultado de cursada: G9 (Trello 02-03/12; G2 confirmó que no publica ninguno). Formato real de
+    // G9 (/internal/v1/resultados-cursada): ids como texto, `finalGrade` siempre presente (número o null) y `resultDate`
+    // null cuando el estado no es final. Los campos que no declaramos se aceptan y se ignoran.
     eventType: "academic.course-result.published.v1",
     source: "academic",
-    origin: "proposed",
+    origin: "declared",
     declaredBy: "G9",
     handling: "persist",
     // studentId no se guarda: se reemplaza por un hash (studentRef) que alcanza para quedarse con el último resultado
-    // por (alumno, curso) sin conservar el id de CORE (ver pseudonymizeStudent).
-    sanitize: pseudonymizeStudent,
+    // por (alumno, curso) sin conservar el id de CORE (ver pseudonymizeStudent). Los ids numéricos se guardan como texto.
+    sanitize: pseudonymizeStudentWithTextIds,
     feeds: "Tasa de aprobación (KPI, por materia, por facultad, por docente)",
     fields: [
       uuid("studentId", "Id del alumno (userId de CORE). Se guarda sólo su hash (`studentRef`), no el id."),
-      str("courseId", "Id del curso (texto).", true, "42"),
-      str("subjectId", "Id de la asignatura (texto).", true, "15"),
-      str("periodId", "Id del período (texto).", true, "8"),
-      str("subjectCode", "Código de la asignatura (agrupa la materia entre planes).", false, "ISI-101"),
-      str("subjectName", "Nombre de la asignatura.", false, "Análisis Matemático I"),
-      str("careerId", "Id de la carrera (G9).", false, "1"),
-      str("planId", "Id del plan de estudios (G9).", false, "11"),
-      uuid("siteId", "Id de la sede en Backoffice (backofficeSiteId). Puede ser null: el resultado sólo cuenta en «Todas las sedes».", false),
+      { name: "courseId", type: "id", required: true, description: "Id del curso (texto; se tolera un número).", example: "6" },
+      { name: "subjectId", type: "id", required: true, description: "Id de la asignatura (texto; se tolera un número).", example: "18" },
+      { name: "termId", type: "id", required: true, description: "Id del período en G9 (`/periodos`, numérico como texto). Define el cuatrimestre del resultado.", example: "3" },
+      { name: "enrollmentId", type: "id", required: true, description: "Id de la inscripción en G9.", example: "14" },
+      { name: "periodId", type: "id", required: false, description: "Igual que termId; si viene tiene prioridad para ubicar el cuatrimestre.", example: "3" },
+      str("subjectCode", "Código de la asignatura (agrupa la materia entre planes).", false, "INF-103"),
+      str("subjectName", "Nombre de la asignatura.", false, "Programación II"),
+      str("courseCode", "Código del curso.", false, "CUR-271"),
+      { name: "careerId", type: "id", required: false, description: "Id de la carrera (G9).", example: "1" },
+      { name: "planId", type: "id", required: false, description: "Id del plan de estudios (G9).", example: "2" },
+      uuid("siteId", "Id de la sede en Backoffice (backofficeSiteId). Puede ser null: el resultado sólo cuenta en «Todas las sedes».", false, "00000001-0000-4000-8000-000000000002"),
+      { name: "academicSiteId", type: "id", required: false, description: "Id de la sede en G9.", example: "1" },
+      str("siteName", "Nombre de la sede.", false, "Sede Monserrat"),
       {
-        name: "teachers", type: "array", required: false, allowEmpty: true,
+        name: "teachers", type: "array", required: true, allowEmpty: true,
         description: "Docentes del curso; todos los roles cuentan para la tasa por docente.",
         example: [{ teacherId: "5f0a8e21-4c7b-4d19-9a3e-61b2c8d7f034", role: "TITULAR" }],
         fields: [
           str("teacherId", "Id del docente (userId de CORE / Backoffice).", true, "5f0a8e21-4c7b-4d19-9a3e-61b2c8d7f034"),
-          oneOf("role", "Rol en el curso.", ["TITULAR", "ADJUNTO", "AUXILIAR"]),
+          str("role", "Rol en el curso (TITULAR, ADJUNTO, AUXILIAR).", false, "TITULAR"),
         ],
       },
-      oneOf("status", "Estado final de la cursada. Cuentan APROBADO, DESAPROBADO y LIBRE; REGULAR y BAJA no.", ["APROBADO", "DESAPROBADO", "REGULAR", "LIBRE", "BAJA"]),
-      { name: "finalGrade", type: "number", required: false, description: "Nota final (0 a 10); null en REGULAR, LIBRE y BAJA.", min: 0, max: 10, example: 8 },
-      { name: "resultDate", type: "date", required: false, description: "Fecha del resultado (AAAA-MM-DD).", example: "2026-09-30" },
-    ],
-  }),
-  entry({
-    // Lo publica el Portal Docente (G2) al cerrar el acta, un evento por alumno; propuesto por CORE porque G9 no publica
-    // los resultados en el bus. Misma semántica que academic.course-result.published.v1 con otros nombres de campo:
-    // result = status, publishedAt = resultDate, teacherId = teachers[].teacherId.
-    eventType: "teacher.course-result.published.v1",
-    source: "teacher",
-    origin: "proposed",
-    declaredBy: "G2",
-    handling: "persist",
-    sanitize: pseudonymizeStudentWithTextIds,
-    feeds: "Tasa de aprobación (KPI, por materia, por facultad, por docente); igual que academic.course-result.published.v1",
-    fields: [
-      uuid("studentId", "Id del alumno (userId de CORE). Se guarda sólo su hash (`studentRef`), no el id."),
-      { name: "courseId", type: "id", required: true, description: "Id del curso (texto; se tolera un número).", example: "42" },
-      { name: "subjectId", type: "id", required: true, description: "Id de la asignatura (texto; se tolera un número).", example: "15" },
-      oneOf("result", "Resultado final de la cursada. Cuentan APROBADO, DESAPROBADO y LIBRE; REGULAR y BAJA no.", ["APROBADO", "DESAPROBADO", "LIBRE", "REGULAR", "BAJA"]),
-      datetime("publishedAt", "Cuándo se publicó el resultado (cierre del acta)."),
-      { name: "finalGrade", type: "number", required: false, description: "Nota final (0 a 10).", min: 0, max: 10, example: 8 },
-      { name: "periodId", type: "id", required: false, description: "Id del período o cuatrimestre (el termId de academic.term-defined.v1 o el id de G9 /periodos, o `AAAA-1C`). Sin él se deduce por la fecha publishedAt.", example: "8" },
-      uuid("siteId", "Id de la sede en Backoffice. Sin él, el resultado sólo cuenta en «Todas las sedes».", false),
-      uuid("teacherId", "Id del docente (userId de CORE / Backoffice). Sin él, el resultado no entra en la tasa por docente.", false, "5f0a8e21-4c7b-4d19-9a3e-61b2c8d7f034"),
-      str("subjectCode", "Código de la asignatura (agrupa la materia entre planes).", false, "ISI-101"),
-      str("subjectName", "Nombre de la asignatura.", false, "Análisis Matemático I"),
+      oneOf(
+        "status",
+        "Estado de la cursada. Finales: APROBADO, DESAPROBADO y LIBRE (cuentan en la tasa). No finales: REGULAR, BAJA, INSCRIPTO y CURSANDO (no cuentan y, si son lo último, sacan al alumno del cálculo).",
+        ["APROBADO", "DESAPROBADO", "LIBRE", "BAJA", "REGULAR", "INSCRIPTO", "CURSANDO"],
+      ),
+      { name: "passed", type: "boolean", required: true, description: "Si la cursada se aprobó (informativo; la tasa usa `status`).", example: true },
+      // finalGrade siempre está presente (número o null): null no se rechaza.
+      { name: "finalGrade", type: "number", required: false, description: "Nota final (0 a 10); siempre presente, null si no hay nota.", min: 0, max: 10, example: 8 },
+      // resultDate es null cuando el estado no es final.
+      { name: "resultDate", type: "date", required: false, description: "Fecha del resultado (AAAA-MM-DD); null cuando el estado no es final.", example: "2026-09-30" },
     ],
   }),
   entry({
@@ -391,6 +381,9 @@ export const EVENT_CATALOG: readonly EventCatalogEntry[] = [
     ["core.wallet.transaction-rejected.v1", "core", "core", "Los totales oficiales salen de aggregates"],
     ["library.penalty.applied.v1", "library", "core", "Ningún tablero lo usa (las multas ya están en aggregates)"],
     ["teacher.exam-result.published.v1", "teacher", "declared", "Es por examen, no resultado final de curso"],
+    // El resultado de cursada lo publica sólo G9 (academic.course-result.published.v1): G2 no publica ninguno y G8 pidió
+    // sacar esta variante para no contar dos veces. Si llegara, se descarta.
+    ["teacher.course-result.published.v1", "teacher", "proposed", "Descartado: el resultado de cursada lo publica sólo G9 (academic.course-result.published.v1)"],
     ["teacher.attendance.recorded.v1", "teacher", "declared", "Es por clase; ningún tablero lo usa"],
     ["academic.exam-scheduled.v1", "academic", "core", "No es de Analítica"],
     ["backoffice.rate.changed.v1", "backoffice", "core", "No es de Analítica"],

@@ -19,6 +19,7 @@
     "db:demo:clear": "tsx prisma/demo-seed.ts --clear",
     "postinstall": "prisma generate",
     "mocks:generate": "tsx scripts/generate-demo-mocks.ts",
+    "mocks:migrate-academic": "tsx scripts/migrate-academic-mocks.ts",
     "mocks:check": "tsx scripts/check-mocks.ts"
   },
   "keywords": [],

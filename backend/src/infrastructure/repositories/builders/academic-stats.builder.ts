@@ -175,7 +175,7 @@ export async function buildAcademicStats(prisma: PrismaClient, filters: Academic
       ...(overall === undefined
         ? {
             note: context.spans.some((span) => span.id === quarter)
-              ? "Sin resultados de curso publicados en el período (eventos academic.course-result.published.v1 / teacher.course-result.published.v1)."
+              ? "Sin resultados de curso publicados en el período (eventos academic.course-result.published.v1)."
               : "El cuatrimestre no figura en el catálogo de períodos (Gestión Académica ni eventos academic.term-defined.v1).",
           }
         : {}),

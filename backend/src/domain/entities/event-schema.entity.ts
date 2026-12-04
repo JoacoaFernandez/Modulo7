@@ -1,7 +1,7 @@
 // Domain entities: core business objects, independent of frameworks and infrastructure.
 
-// Tipos de dato que puede llevar un campo de `data`. `date` es AAAA-MM-DD (sin hora); `datetime` es ISO 8601 UTC
-// con `Z`; `money` es un string decimal (`^\d+\.\d{2}$`, nunca número); `decimal` es un monto tolerante (string decimal o número, sin exigir 2 decimales); `id` es un identificador opaco: texto no vacío o entero (se guarda como texto); `uuid` y `integer` se validan por formato.
+// Tipos de dato que puede llevar un campo de `data`. `date` es AAAA-MM-DD (sin hora); `datetime` es ISO 8601 con zona
+// (`Z` u offset; occurredAt se normaliza a UTC al guardar); `money` es un decimal en texto sin exigir 2 decimales (se tolera un número); `decimal` es un monto tolerante (string decimal o número, sin exigir 2 decimales); `id` es un identificador opaco: texto no vacío o entero (se guarda como texto); `uuid` y `integer` se validan por formato.
 export type FieldType =
   | "string"
   | "number"

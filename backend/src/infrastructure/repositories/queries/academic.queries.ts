@@ -1,5 +1,5 @@
-// Queries del tablero académico sobre inbox_events: resultados finales de curso (academic.course-result.published.v1 y
-// teacher.course-result.published.v1, que se normalizan al mismo shape) y períodos definidos (academic.term-defined.v1).
+// Queries del tablero académico sobre inbox_events: resultados de curso (academic.course-result.published.v1, productor único
+// G9; la variante teacher.* se descarta para no contar dos veces) y períodos definidos (academic.term-defined.v1).
 // Todo lo demás del tablero (cursos, asignaturas sin datos en el evento, nombres) viene de los gateways (docs/INTEGRACION.md, 6.1).
 import { Prisma, PrismaClient } from "@prisma/client";
 import { COURSE_RESULT_APPROVED_STATUSES, COURSE_RESULT_COUNTED_STATUSES } from "../../config/dashboard.config";
@@ -27,8 +27,8 @@ function periodIdRows(spans: QuarterSpan[]): Prisma.Sql {
   return Prisma.join(rows);
 }
 
-// Estado vigente de cada (alumno, curso): el último según occurred_at (una corrección se republica con eventId nuevo), sea cual
-// sea el tipo de evento. El estado se filtra DESPUÉS de elegir el último: si el último es REGULAR o BAJA, el alumno sale del
+// Estado vigente de cada (alumno, curso): el último según occurred_at (una corrección se republica con eventId nuevo).
+// El estado se filtra DESPUÉS de elegir el último: si el último es no final (REGULAR, BAJA, INSCRIPTO, CURSANDO), el alumno sale del
 // cálculo. Cuatrimestre: `periodId` si se puede mapear; si no, por la fecha del resultado dentro de los rangos de `spans`.
 // Con siteId (UUID de Backoffice) sólo cuentan los de esa sede; un resultado sin sede (null) cuenta sólo sin filtro de sede.
 export async function queryCourseResults(prisma: PrismaClient, quarters: string[], spans: QuarterSpan[], siteId: string | null): Promise<CourseResultRow[]> {
@@ -42,16 +42,13 @@ export async function queryCourseResults(prisma: PrismaClient, quarters: string[
     WITH normalized AS (
       SELECT data->>'studentRef' AS student_ref, data->>'courseId' AS course_id, data->>'subjectId' AS subject_id,
         data->>'subjectCode' AS subject_code, data->>'subjectName' AS subject_name,
-        NULLIF(data->>'periodId', '') AS period_id, data->>'siteId' AS site_id,
-        CASE
-          WHEN jsonb_typeof(data->'teachers') = 'array' THEN data->'teachers'
-          WHEN NULLIF(data->>'teacherId', '') IS NOT NULL THEN jsonb_build_array(jsonb_build_object('teacherId', data->>'teacherId'))
-        END AS teachers,
-        UPPER(COALESCE(data->>'status', data->>'result')) AS status,
-        LEFT(COALESCE(data->>'resultDate', data->>'publishedAt', to_char(occurred_at AT TIME ZONE 'UTC', 'YYYY-MM-DD')), 10) AS result_date,
+        COALESCE(NULLIF(data->>'periodId', ''), NULLIF(data->>'termId', '')) AS period_id, data->>'siteId' AS site_id,
+        CASE WHEN jsonb_typeof(data->'teachers') = 'array' THEN data->'teachers' END AS teachers,
+        UPPER(data->>'status') AS status,
+        LEFT(COALESCE(data->>'resultDate', to_char(occurred_at AT TIME ZONE 'UTC', 'YYYY-MM-DD')), 10) AS result_date,
         occurred_at, received_at
       FROM inbox_events
-      WHERE event_type IN ('academic.course-result.published.v1', 'teacher.course-result.published.v1')
+      WHERE event_type = 'academic.course-result.published.v1'
         AND data->>'studentRef' IS NOT NULL AND data->>'courseId' IS NOT NULL
     ),
     last_result AS (

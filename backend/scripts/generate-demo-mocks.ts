@@ -173,10 +173,17 @@ for (const user of CORE_USERS.filter((candidate) => candidate.status === "ACTIVE
 // academic/
 // ---------------------------------------------------------------------------------------------
 
-put("academic/periodos.json", PERIODS.map(({ id, anio, numero, fechaInicio, fechaFin }) => ({ id, anio, numero, fechaInicio, fechaFin })));
+// Fecha AAAA-MM-DD desplazada `days` días (la inscripción abre unas 5 semanas antes del inicio y cierra 3 días antes).
+const shiftDate = (date: string, days: number) => new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+put(
+  "academic/periodos.json",
+  PERIODS.map(({ id, anio, numero, fechaInicio, fechaFin }) => ({
+    id, anio, numero, fechaInicio, fechaFin, inscripcionDesde: shiftDate(fechaInicio, -35), inscripcionHasta: shiftDate(fechaInicio, -3),
+  })),
+);
 put(
   "academic/sedes.json",
-  SITES.filter((site) => site.academicId !== null).map((site) => ({ id: site.academicId, backofficeSiteId: site.id, nombre: site.name })),
+  SITES.filter((site) => site.academicId !== null).map((site) => ({ id: site.academicId, nombre: site.name, direccion: site.address, backofficeSiteId: site.id, estado: site.status })),
 );
 put(
   "academic/carreras.json",
@@ -219,6 +226,8 @@ const teachersOf = (course: (typeof dataset.courses)[number]) => [
   { docenteId: course.teacher.id, rol: "TITULAR" },
   ...(course.auxiliar ? [{ docenteId: course.auxiliar.id, rol: "AUXILIAR" }] : []),
 ];
+// Detalle de curso (GET /cursos/{id}): `docentes` lleva además el id de la asignación (acá, por posición).
+const teacherAssignments = (course: (typeof dataset.courses)[number]) => teachersOf(course).map((teacher, index) => ({ id: course.id * 10 + index + 1, ...teacher }));
 
 for (const period of PERIODS) {
   const courses = dataset.courses.filter((course) => course.period.id === period.id);
@@ -231,8 +240,11 @@ for (const period of PERIODS) {
       periodoId: period.id,
       sedeId: course.site.academicId,
       sedeNombre: course.site.name,
+      modalidad: "PRESENCIAL",
       estado: course.estado,
       cupoMaximo: course.cupoMaximo,
+      fechaInicio: period.fechaInicio,
+      fechaFin: period.fechaFin,
       inscriptosActivos: course.inscriptosActivos,
       ...(course.listsTeachers && course.estado !== "CANCELADO" ? { docentes: teachersOf(course) } : {}),
     })),
@@ -242,12 +254,21 @@ for (const period of PERIODS) {
     put(`academic/curso-detalle/${course.id}.json`, {
       curso: {
         id: course.id,
+        codigo: course.codigo,
         asignatura: { id: course.asignaturaId, codigo: course.subject.code, nombre: course.subject.name },
-        periodo: { id: period.id, anio: period.anio, numero: period.numero },
+        periodo: { id: period.id, anio: period.anio, numero: period.numero, fechaInicio: period.fechaInicio, fechaFin: period.fechaFin },
         sedeId: course.site.academicId,
+        modalidad: "PRESENCIAL",
         estado: course.estado,
+        cupoMaximo: course.cupoMaximo,
+        fechaInicio: period.fechaInicio,
+        fechaFin: period.fechaFin,
+        inscriptosActivos: course.inscriptosActivos,
+        sedeNombre: course.site.name,
       },
-      docentes: teachersOf(course),
+      docentes: teacherAssignments(course),
+      // El demo no modela las inscripciones una por una: el detalle sólo se usa por los docentes.
+      inscripciones: [],
     });
   }
 }
@@ -259,19 +280,20 @@ const COMPACT_FILES = new Set<string>();
 {
   const latest = new Map<string, { occurredAt: string; data: Record<string, unknown> }>();
   for (const event of dataset.events) {
-    const isTeacher = event.eventType === "teacher.course-result.published.v1";
-    if (event.eventType !== "academic.course-result.published.v1" && !isTeacher) continue;
+    if (event.eventType !== "academic.course-result.published.v1") continue;
     const key = `${event.data.courseId}|${event.data.studentId}`;
     const previous = latest.get(key);
-    // G9 devolvería el resultado con su formato: el del Portal Docente se lleva a status / resultDate / teachers.
-    const data = isTeacher
-      ? (({ result, publishedAt, teacherId, ...rest }) => ({ ...rest, status: result, resultDate: String(publishedAt).slice(0, 10), teachers: [{ teacherId, role: "TITULAR" }], periodId: rest.periodId ?? String(CURRENT_PERIOD.id) }))(event.data as Record<string, unknown>)
-      : event.data;
-    if (!previous || previous.occurredAt < event.occurredAt) latest.set(key, { occurredAt: event.occurredAt, data });
+    if (!previous || previous.occurredAt < event.occurredAt) latest.set(key, { occurredAt: event.occurredAt, data: event.data });
   }
+  // G9 agrega al resultado el código del curso y los datos de la sede de G9 (`academicSiteId`, `siteName`).
+  const courseById = new Map(dataset.courses.map((course) => [String(course.id), course]));
+  const enrich = (data: Record<string, unknown>) => {
+    const course = courseById.get(String(data.courseId));
+    return course ? { ...data, courseCode: course.codigo, academicSiteId: String(course.site.academicId), siteName: course.site.name } : data;
+  };
   for (const period of PERIODS.slice(-RESULT_MOCK_PERIODS)) {
     const items = [...latest.values()]
-      .map((entry) => entry.data)
+      .map((entry) => enrich(entry.data))
       .filter((data) => data.periodId === String(period.id))
       .sort((a, b) => Number(a.courseId) - Number(b.courseId) || String(a.studentId).localeCompare(String(b.studentId)));
     if (items.length === 0) continue;

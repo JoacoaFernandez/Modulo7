@@ -2,26 +2,36 @@
   {
     "id": 1,
     "backofficeSiteId": "3e9b0a12-55cc-4d77-9a01-6b2f8c4e1d90",
-    "nombre": "Sede Monserrat"
+    "nombre": "Sede Monserrat",
+    "direccion": "Lima 775",
+    "estado": "ACTIVE"
   },
   {
     "id": 3,
     "backofficeSiteId": "b1e4d7a3-6c20-4f95-8a3d-0e9c5b2f7a14",
-    "nombre": "Sede Belgrano"
+    "nombre": "Sede Belgrano",
+    "direccion": "Av. Cabildo 2040",
+    "estado": "ACTIVE"
   },
   {
     "id": 2,
     "backofficeSiteId": "79cf2b0f-1d9a-41c4-8423-7e9dd4b2735a",
-    "nombre": "Sede Pinamar"
+    "nombre": "Sede Pinamar",
+    "direccion": "Av. Bunge 1100",
+    "estado": "ACTIVE"
   },
   {
     "id": 4,
     "backofficeSiteId": "c5f8a2e0-93b4-4d1a-b7e6-2a0d9c4f8b61",
-    "nombre": "Modalidad Online"
+    "nombre": "Modalidad Online",
+    "direccion": "Virtual",
+    "estado": "ACTIVE"
   },
   {
     "id": 5,
     "backofficeSiteId": "556403bb-f0a6-4718-98b5-da9e9c8eda03",
-    "nombre": "Sede Recoleta"
+    "nombre": "Sede Recoleta",
+    "direccion": "Av. Pueyrredón 1640",
+    "estado": "ACTIVE"
   }
 ]

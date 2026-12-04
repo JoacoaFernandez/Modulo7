@@ -48,6 +48,8 @@ const SAMPLES: Record<string, Record<string, unknown>> = {
     studentId: "{{studentId}}",
     courseId: String(course.id),
     subjectId: String(course.asignaturaId),
+    termId: String(course.period.id),
+    enrollmentId: "14",
     periodId: String(course.period.id),
     subjectCode: course.subject.code,
     subjectName: course.subject.name,
@@ -60,6 +62,7 @@ const SAMPLES: Record<string, Record<string, unknown>> = {
     ],
     finalGrade: 8,
     status: "APROBADO",
+    passed: true,
     resultDate: "{{today}}",
   },
   "events.event.created.v1": {
@@ -218,7 +221,6 @@ const PRE_REQUEST: Record<string, string[]> = {
 };
 
 const NOTES: Record<string, string> = {
-  "teacher.course-result.published.v1": `Resultado de un alumno nuevo publicado por el Portal Docente (G2) en el curso ${course.codigo}. Igual que academic.course-result.published.v1: result = status, publishedAt = resultDate, teacherId = un docente. Sin periodId el cuatrimestre se deduce por publishedAt; courseId y subjectId pueden venir como número.`,
   "academic.term-defined.v1": "G9 define un período: alimenta el catálogo de cuatrimestres del filtro (2026-2C: agosto a diciembre) junto con GET /periodos.",
   "academic.course-result.published.v1": `Resultado de un alumno nuevo en el curso ${course.codigo} (${course.subject.name}, ${course.site.name}, 2026-2C). Impacta en el tablero académico del cuatrimestre en curso. Guarda el alumno en {{studentId}} para la corrección de la carpeta de casos borde.`,
   "events.event.created.v1": "Crea un evento ya terminado (hace 1 hora) en la Sala de Talleres de Monserrat: cuenta como realizado en noviembre. Guarda su id en {{eventUuid}}; correr antes las inscripciones y asistencias que lo usan.",
@@ -235,7 +237,7 @@ const queueItems = persisted.map((entry) => {
   return queueRequest(entry.eventType, body, { status: 201, outcome: "STORED" }, PRE_REQUEST[entry.eventType], NOTES[entry.eventType]);
 });
 
-const discarded = ["backoffice.user.upserted.v1", "library.penalty.applied.v1", "core.wallet.transaction-rejected.v1"].map((eventType) => {
+const discarded = ["backoffice.user.upserted.v1", "library.penalty.applied.v1", "core.wallet.transaction-rejected.v1", "teacher.course-result.published.v1"].map((eventType) => {
   const entry = EVENT_CATALOG.find((candidate) => candidate.eventType === eventType)!;
   const body = envelope(entry, dataFor(entry));
   assertValid(eventType, body);
@@ -258,7 +260,7 @@ assertValid("duplicado", duplicateBody);
 const edgeItems = [
   queueRequest(
     "Corrección de un resultado (mismo alumno y curso, nota nueva)",
-    envelope(resultEntry, { ...dataFor(resultEntry), finalGrade: 3, status: "DESAPROBADO" }),
+    envelope(resultEntry, { ...dataFor(resultEntry), finalGrade: 3, status: "DESAPROBADO", passed: false }),
     { status: 201, outcome: "STORED" },
     [],
     "Correr después del resultado de la carpeta de la cola: republica el resultado con eventId nuevo y gana el último por (alumno, curso). La tasa de aprobación baja.",

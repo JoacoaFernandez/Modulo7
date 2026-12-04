@@ -1,4 +1,4 @@
-// Gestión Académica real (G9): rutas en academic.routes.ts, sin paginación.
+// Gestión Académica real (G9): rutas en academic.routes.ts; sólo resultados-cursada está paginado.
 import {
   AcademicCareer, AcademicCourse, AcademicCourseResultsPage, AcademicCourseDetail, AcademicGateway, AcademicPeriod, AcademicPlan, AcademicSite, AcademicSubject,
 } from "../../../domain/gateways/academic.gateway";
@@ -33,7 +33,7 @@ export class AcademicGatewayHttp implements AcademicGateway {
 
   async listCourseResults(periodId: number | string, cursor?: string, limit?: number): Promise<AcademicCourseResultsPage> {
     const path = ACADEMIC_ROUTES.courseResults();
-    const body = await this.http.request<Partial<AcademicCourseResultsPage>>({ path, query: { periodId, cursor, limit } });
+    const body = await this.http.request<Partial<AcademicCourseResultsPage>>({ path, query: { periodId, cursor, limit: limit === undefined ? undefined : Math.min(500, Math.max(1, limit)) } });
     if (!body || !Array.isArray(body.items)) {
       throw new GatewayError("academic", 502, "INVALID_RESPONSE", `Gestión Académica devolvió algo que no es { items, nextCursor } en ${path}.`);
     }

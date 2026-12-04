@@ -27,9 +27,9 @@ function typeLabel(field: FieldSpec): string {
     case "date":
       return "`date` AAAA-MM-DD";
     case "datetime":
-      return "`datetime` ISO 8601 UTC con `Z`";
+      return "`datetime` ISO 8601 con zona (`Z` u offset)";
     case "money":
-      return "`money` texto con 2 decimales";
+      return "`money` decimal en texto";
     case "id":
       return "`id` texto (o entero, se guarda como texto)";
     case "decimal":

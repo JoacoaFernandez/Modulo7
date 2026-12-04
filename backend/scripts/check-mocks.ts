@@ -178,7 +178,7 @@ const periodIds = new Set<number>();
 const periodById = new Map<number, Obj>();
 array("academic/periodos.json", read("academic/periodos.json")).forEach((period, index) => {
   const file = "academic/periodos.json";
-  if (shape(file, `[${index}]`, period, { id: "int", anio: "int", numero: "int", fechaInicio: "date", fechaFin: "date" })) {
+  if (shape(file, `[${index}]`, period, { id: "int", anio: "int", numero: "int", fechaInicio: "date", fechaFin: "date", inscripcionDesde: "date", inscripcionHasta: "date" })) {
     periodIds.add(Number(period.id));
     periodById.set(Number(period.id), period);
   }
@@ -187,7 +187,7 @@ array("academic/periodos.json", read("academic/periodos.json")).forEach((period,
 const academicSites = new Map<number, string>();
 array("academic/sedes.json", read("academic/sedes.json")).forEach((site, index) => {
   const file = "academic/sedes.json";
-  if (shape(file, `[${index}]`, site, { id: "int", backofficeSiteId: "uuid", nombre: "string" })) {
+  if (shape(file, `[${index}]`, site, { id: "int", backofficeSiteId: "uuid", nombre: "string", direccion: "string", estado: "string" })) {
     academicSites.set(Number(site.id), String(site.backofficeSiteId));
     if (!siteIds.has(String(site.backofficeSiteId))) fail(file, `[${index}].backofficeSiteId ${site.backofficeSiteId} no existe en backoffice/sites.json`);
   }
@@ -238,7 +238,7 @@ for (const id of list("academic/cursos/x.json")) {
   if (!periodIds.has(Number(id))) fail(file, `el período ${id} no existe en periodos.json`);
   array(file, read(file)).forEach((course, index) => {
     const where = `[${index}]`;
-    if (!shape(file, where, course, { id: "int", codigo: "string", asignaturaId: "int", periodoId: "int", sedeId: "int", estado: "string", inscriptosActivos: "int", cupoMaximo: "int?", docentes: "array?" })) return;
+    if (!shape(file, where, course, { id: "int", codigo: "string", asignaturaId: "int", periodoId: "int", sedeId: "int", estado: "string", modalidad: "string", fechaInicio: "date", fechaFin: "date", inscriptosActivos: "int", cupoMaximo: "int?", docentes: "array?" })) return;
     courseById.set(Number(course.id), { id: Number(course.id), periodId: Number(course.periodoId), asignaturaId: Number(course.asignaturaId), sedeId: Number(course.sedeId) });
     if (String(course.periodoId) !== id) fail(file, `${where}.periodoId (${course.periodoId}) no coincide con el archivo`);
     if (!subjectById.has(Number(course.asignaturaId))) fail(file, `${where}.asignaturaId ${course.asignaturaId} no existe en academic/asignaturas`);
@@ -253,9 +253,13 @@ for (const id of list("academic/cursos/x.json")) {
 for (const id of list("academic/curso-detalle/x.json")) {
   const file = `academic/curso-detalle/${id}.json`;
   const detail = read(file);
-  if (!shape(file, "body", detail, { curso: "object", docentes: "array" })) continue;
+  // Shape real de G9: { curso, docentes: [{ id, docenteId, rol }], inscripciones: [{ id, alumnoId, estado, notaFinal, fechaResultado }] }.
+  if (!shape(file, "body", detail, { curso: "object", docentes: "array", inscripciones: "array" })) continue;
+  (detail.inscripciones as Obj[]).forEach((inscripcion, index) => {
+    shape(file, `inscripciones[${index}]`, inscripcion, { id: "int", alumnoId: "uuid", estado: "string" });
+  });
   const curso = detail.curso as Obj;
-  if (shape(file, "curso", curso, { id: "int", asignatura: "object", periodo: "object", sedeId: "int", estado: "string" })) {
+  if (shape(file, "curso", curso, { id: "int", codigo: "string", asignatura: "object", periodo: "object", sedeId: "int", estado: "string", inscriptosActivos: "int" })) {
     if (String(curso.id) !== id) fail(file, `curso.id (${curso.id}) no coincide con el archivo`);
     const listed = courseById.get(Number(curso.id));
     if (!listed) fail(file, `el curso ${id} no figura en ningún academic/cursos/<periodoId>.json`);
@@ -266,7 +270,7 @@ for (const id of list("academic/curso-detalle/x.json")) {
     }
   }
   for (const docente of detail.docentes as Obj[]) {
-    if (shape(file, "docentes[]", docente, { docenteId: "uuid", rol: "string" })) {
+    if (shape(file, "docentes[]", docente, { id: "int", docenteId: "uuid", rol: "string" })) {
       teacherRefs.push([file, String(docente.docenteId)]);
       if (!["TITULAR", "ADJUNTO", "AUXILIAR"].includes(String(docente.rol))) fail(file, `docentes[].rol inválido (${docente.rol})`);
     }
@@ -278,7 +282,8 @@ for (const [file, teacherId] of teacherRefs) {
 }
 
 // Resultados de cursada (GET /internal/v1/resultados-cursada): { items, nextCursor }, un archivo por período.
-const RESULT_STATUSES = ["APROBADO", "DESAPROBADO", "REGULAR", "LIBRE", "BAJA"];
+const RESULT_STATUSES = ["APROBADO", "DESAPROBADO", "LIBRE", "BAJA", "REGULAR", "INSCRIPTO", "CURSANDO"];
+const FINAL_RESULT_STATUSES = ["APROBADO", "DESAPROBADO", "LIBRE"];
 for (const id of list("academic/resultados-cursada/x.json")) {
   const file = `academic/resultados-cursada/${id}.json`;
   const body = read(file);
@@ -286,8 +291,17 @@ for (const id of list("academic/resultados-cursada/x.json")) {
   if (!periodIds.has(Number(id))) fail(file, `el período ${id} no existe en academic/periodos.json`);
   (body.items as unknown[]).forEach((item, index) => {
     const where = `items[${index}]`;
-    if (!shape(file, where, item, { studentId: "uuid", courseId: "string", subjectId: "string", periodId: "string", status: "string" })) return;
-    if (item.periodId !== id) fail(file, `${where}.periodId (${item.periodId}) no coincide con el archivo`);
+    // Obligatorios de G9: courseId, subjectId, termId, studentId, enrollmentId, status, passed, resultDate (puede ser null),
+    // finalGrade (siempre presente; número o null) y teachers. Ids como texto.
+    if (!shape(file, where, item, { studentId: "uuid", courseId: "string", subjectId: "string", termId: "string", enrollmentId: "string", status: "string", teachers: "array" })) return;
+    if (typeof item.passed !== "boolean") fail(file, `${where}.passed debe ser true o false`);
+    if (!("finalGrade" in item)) fail(file, `${where}.finalGrade es obligatorio (número o null)`);
+    if (!("resultDate" in item)) fail(file, `${where}.resultDate es obligatorio (fecha o null)`);
+    else if (item.resultDate === null ? FINAL_RESULT_STATUSES.includes(String(item.status)) : typeof item.resultDate !== "string" || !DATE.test(item.resultDate)) {
+      fail(file, `${where}.resultDate debe ser AAAA-MM-DD (null sólo en estados no finales)`);
+    }
+    if (item.termId !== id) fail(file, `${where}.termId (${item.termId}) no coincide con el archivo`);
+    if (item.periodId !== undefined && item.periodId !== id) fail(file, `${where}.periodId (${item.periodId}) no coincide con el archivo`);
     if (!RESULT_STATUSES.includes(String(item.status))) fail(file, `${where}.status inválido (${item.status})`);
     if (item.finalGrade !== null && item.finalGrade !== undefined && (typeof item.finalGrade !== "number" || item.finalGrade < 0 || item.finalGrade > 10)) {
       fail(file, `${where}.finalGrade debe ser null o un número de 0 a 10`);

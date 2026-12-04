@@ -9,19 +9,33 @@
     "periodo": {
       "id": 8,
       "anio": 2026,
-      "numero": 2
+      "numero": 2,
+      "fechaInicio": "2026-08-10",
+      "fechaFin": "2026-12-12",
+      "inscripcionDesde": "2026-07-06",
+      "inscripcionHasta": "2026-08-07"
     },
     "sedeId": 4,
-    "estado": "FINALIZADO"
+    "estado": "FINALIZADO",
+    "codigo": "INF-230-ONL-A",
+    "modalidad": "PRESENCIAL",
+    "cupoMaximo": 40,
+    "inscriptosActivos": 27,
+    "sedeNombre": "Modalidad Online",
+    "fechaInicio": "2026-08-10",
+    "fechaFin": "2026-12-12"
   },
   "docentes": [
     {
       "docenteId": "02d00000-0000-4000-8000-000000000002",
-      "rol": "TITULAR"
+      "rol": "TITULAR",
+      "id": 80261
     },
     {
       "docenteId": "02d00000-0000-4000-8000-000000000005",
-      "rol": "AUXILIAR"
+      "rol": "AUXILIAR",
+      "id": 80262
     }
-  ]
+  ],
+  "inscripciones": []
 }

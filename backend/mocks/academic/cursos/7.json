@@ -14,7 +14,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000003",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7002,
@@ -31,7 +34,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000004",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7003,
@@ -48,7 +54,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000004",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7004,
@@ -69,7 +78,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000008",
         "rol": "AUXILIAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7005,
@@ -80,7 +92,10 @@
     "sedeNombre": "Sede Pinamar",
     "estado": "FINALIZADO",
     "cupoMaximo": 30,
-    "inscriptosActivos": 23
+    "inscriptosActivos": 23,
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7006,
@@ -97,7 +112,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000005",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7007,
@@ -114,7 +132,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000006",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7008,
@@ -131,7 +152,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000006",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7009,
@@ -152,7 +176,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000002",
         "rol": "AUXILIAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7010,
@@ -173,7 +200,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000002",
         "rol": "AUXILIAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7011,
@@ -190,7 +220,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000007",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7012,
@@ -201,7 +234,10 @@
     "sedeNombre": "Sede Belgrano",
     "estado": "FINALIZADO",
     "cupoMaximo": 30,
-    "inscriptosActivos": 14
+    "inscriptosActivos": 14,
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7013,
@@ -218,7 +254,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000001",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7014,
@@ -239,7 +278,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000004",
         "rol": "AUXILIAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7015,
@@ -256,7 +298,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000002",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7016,
@@ -277,7 +322,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000005",
         "rol": "AUXILIAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7017,
@@ -294,7 +342,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000003",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7018,
@@ -311,7 +362,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000003",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7019,
@@ -328,7 +382,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000004",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7020,
@@ -339,7 +396,10 @@
     "sedeNombre": "Sede Monserrat",
     "estado": "FINALIZADO",
     "cupoMaximo": 30,
-    "inscriptosActivos": 21
+    "inscriptosActivos": 21,
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7021,
@@ -356,7 +416,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000004",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7022,
@@ -373,7 +436,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000005",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7023,
@@ -390,7 +456,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000006",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7024,
@@ -407,7 +476,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000007",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7025,
@@ -428,7 +500,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000003",
         "rol": "AUXILIAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7026,
@@ -445,7 +520,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000002",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7027,
@@ -462,7 +540,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000001",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7028,
@@ -479,7 +560,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000002",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7029,
@@ -500,7 +584,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000006",
         "rol": "AUXILIAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7030,
@@ -521,7 +608,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000000e",
         "rol": "AUXILIAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7031,
@@ -538,7 +628,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000000c",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7032,
@@ -555,7 +648,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000000c",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7033,
@@ -572,7 +668,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000000d",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7034,
@@ -589,7 +688,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000000d",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7035,
@@ -606,7 +708,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000000e",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7036,
@@ -623,7 +728,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000000f",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7037,
@@ -640,7 +748,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000000d",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7038,
@@ -661,7 +772,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000000a",
         "rol": "AUXILIAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7039,
@@ -678,7 +792,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000000f",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7040,
@@ -695,7 +812,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000000a",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7041,
@@ -706,7 +826,10 @@
     "sedeNombre": "Sede Monserrat",
     "estado": "CANCELADO",
     "cupoMaximo": 30,
-    "inscriptosActivos": 0
+    "inscriptosActivos": 0,
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7042,
@@ -727,7 +850,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000000c",
         "rol": "AUXILIAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7043,
@@ -744,7 +870,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000000a",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7044,
@@ -765,7 +894,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000000f",
         "rol": "AUXILIAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7045,
@@ -782,7 +914,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000000a",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7046,
@@ -799,7 +934,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000000b",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7047,
@@ -816,7 +954,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000000d",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7048,
@@ -833,7 +974,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000000e",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7049,
@@ -854,7 +998,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000000f",
         "rol": "AUXILIAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7050,
@@ -871,7 +1018,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000000d",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7051,
@@ -888,7 +1038,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000000d",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7052,
@@ -909,7 +1062,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000000a",
         "rol": "AUXILIAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7053,
@@ -930,7 +1086,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000000a",
         "rol": "AUXILIAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7054,
@@ -947,7 +1106,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000000f",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7055,
@@ -964,7 +1126,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000009",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7056,
@@ -981,7 +1146,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000000e",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7057,
@@ -998,7 +1166,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000000f",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7058,
@@ -1015,7 +1186,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000000b",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7059,
@@ -1032,7 +1206,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000009",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7060,
@@ -1049,7 +1226,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000000a",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7061,
@@ -1066,7 +1246,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000000c",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7062,
@@ -1083,7 +1266,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000000d",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7063,
@@ -1100,7 +1286,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000012",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7064,
@@ -1117,7 +1306,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000013",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7065,
@@ -1134,7 +1326,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000013",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7066,
@@ -1151,7 +1346,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000014",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7067,
@@ -1168,7 +1366,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000014",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7068,
@@ -1185,7 +1386,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000015",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7069,
@@ -1202,7 +1406,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000010",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7070,
@@ -1223,7 +1430,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000011",
         "rol": "AUXILIAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7071,
@@ -1240,7 +1450,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000015",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7072,
@@ -1257,7 +1470,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000010",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7073,
@@ -1274,7 +1490,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000012",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7074,
@@ -1295,7 +1514,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000013",
         "rol": "AUXILIAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7075,
@@ -1316,7 +1538,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000014",
         "rol": "AUXILIAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7076,
@@ -1333,7 +1558,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000012",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7077,
@@ -1350,7 +1578,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000014",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7078,
@@ -1371,7 +1602,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000015",
         "rol": "AUXILIAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7079,
@@ -1388,7 +1622,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000013",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7080,
@@ -1405,7 +1642,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000010",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7081,
@@ -1422,7 +1662,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000014",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7082,
@@ -1439,7 +1682,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000015",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7083,
@@ -1456,7 +1702,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000011",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7084,
@@ -1473,7 +1722,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000012",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7085,
@@ -1490,7 +1742,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000010",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7086,
@@ -1507,7 +1762,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000011",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7087,
@@ -1524,7 +1782,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000012",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7088,
@@ -1541,7 +1802,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000013",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7089,
@@ -1558,7 +1822,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000014",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7090,
@@ -1575,7 +1842,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000018",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7091,
@@ -1596,7 +1866,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000017",
         "rol": "AUXILIAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7092,
@@ -1613,7 +1886,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000019",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7093,
@@ -1630,7 +1906,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000001a",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7094,
@@ -1647,7 +1926,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000001a",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7095,
@@ -1664,7 +1946,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000016",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7096,
@@ -1681,7 +1966,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000017",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7097,
@@ -1702,7 +1990,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000001a",
         "rol": "AUXILIAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7098,
@@ -1719,7 +2010,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000018",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7099,
@@ -1736,7 +2030,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000019",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7100,
@@ -1757,7 +2054,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000018",
         "rol": "AUXILIAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7101,
@@ -1774,7 +2074,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000016",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7102,
@@ -1795,7 +2098,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000001a",
         "rol": "AUXILIAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7103,
@@ -1812,7 +2118,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000018",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7104,
@@ -1829,7 +2138,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000001d",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7105,
@@ -1850,7 +2162,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000001b",
         "rol": "AUXILIAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7106,
@@ -1871,7 +2186,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000001b",
         "rol": "AUXILIAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7107,
@@ -1888,7 +2206,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000001f",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7108,
@@ -1909,7 +2230,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000001c",
         "rol": "AUXILIAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7109,
@@ -1926,7 +2250,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000020",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7110,
@@ -1943,7 +2270,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000001b",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7111,
@@ -1964,7 +2294,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000001c",
         "rol": "AUXILIAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7112,
@@ -1985,7 +2318,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000001d",
         "rol": "AUXILIAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7113,
@@ -2002,7 +2338,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000001b",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7114,
@@ -2019,7 +2358,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000001d",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7115,
@@ -2040,7 +2382,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000001e",
         "rol": "AUXILIAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7116,
@@ -2061,7 +2406,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000001f",
         "rol": "AUXILIAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7117,
@@ -2078,7 +2426,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000001d",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7118,
@@ -2095,7 +2446,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000001f",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7119,
@@ -2112,7 +2466,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000001d",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7120,
@@ -2129,7 +2486,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000001e",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7121,
@@ -2146,7 +2506,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000001f",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7122,
@@ -2163,7 +2526,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000020",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7123,
@@ -2184,7 +2550,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000001e",
         "rol": "AUXILIAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7124,
@@ -2201,7 +2570,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000001f",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7125,
@@ -2218,7 +2590,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000020",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7126,
@@ -2239,7 +2614,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000001f",
         "rol": "AUXILIAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7127,
@@ -2260,7 +2638,10 @@
         "docenteId": "02d00000-0000-4000-8000-000000000020",
         "rol": "AUXILIAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7128,
@@ -2277,7 +2658,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000001b",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7129,
@@ -2294,7 +2678,10 @@
         "docenteId": "02d00000-0000-4000-8000-00000000001c",
         "rol": "TITULAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   },
   {
     "id": 7130,
@@ -2315,6 +2702,9 @@
         "docenteId": "02d00000-0000-4000-8000-00000000001c",
         "rol": "AUXILIAR"
       }
-    ]
+    ],
+    "modalidad": "PRESENCIAL",
+    "fechaInicio": "2026-03-09",
+    "fechaFin": "2026-07-11"
   }
 ]

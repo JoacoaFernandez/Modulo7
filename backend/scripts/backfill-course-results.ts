@@ -3,10 +3,13 @@
 // pasando por RecordEventUseCase (misma validación, saneamiento e idempotencia que la cola).
 //   npm run backfill:results                       # todos los períodos del catálogo de G9
 //   npm run backfill:results -- --period=8,9       # sólo esos períodos
-//   npm run backfill:results -- --limit=200 --dry-run
-// El eventId es un UUID v5 de `studentId|courseId|resultDate|status`: re-ejecutarlo no duplica y convive con los eventos
-// reales (otro eventId; manda el de occurredAt más reciente por (alumno, curso)). Usa ACADEMIC_MOCK (mocks/academic/
-// resultados-cursada/{periodId}.json) o el G9 real según el flag.
+//   npm run backfill:results -- --limit=200 --dry-run   # sólo lee y cuenta por período y estado; no escribe
+// Pagina con el cursor real de G9 ({ items, nextCursor }, limit 1–500). Los estados no finales (REGULAR, BAJA, INSCRIPTO,
+// CURSANDO) traen `resultDate: null`: se graban igual (anulan un resultado anterior) con occurredAt = inicio del período,
+// para que un final posterior (más nuevo) siempre gane.
+// El eventId es un UUID v5 de `studentId|courseId|resultDate|status` (con resultDate null: `studentId|courseId|status|
+// enrollmentId`): re-ejecutarlo no duplica y convive con los eventos reales (otro eventId; manda el de occurredAt más
+// reciente por (alumno, curso)). Usa ACADEMIC_MOCK (mocks/academic/resultados-cursada/{periodId}.json) o el G9 real.
 import "../src/shared/load-env";
 import { createHash } from "node:crypto";
 import { RecordEventUseCase } from "../src/application/use-cases/record-event.use-case";
@@ -40,32 +43,43 @@ const text = (value: string | number | undefined): string | undefined => (value 
 // Mediodía de Argentina de la fecha del resultado: el evento real (con su hora) de ese día pisa al sintético si es más tarde.
 const occurredAtOf = (resultDate: string): string => `${resultDate}T15:00:00.000Z`;
 
+// Fecha del resultado, o la de inicio del período si es null (estado no final); null si no hay ninguna.
 function toEnvelope(item: AcademicCourseResult, periodId: string, fallbackDate: string | undefined): Record<string, unknown> | null {
-  const resultDate = item.resultDate ?? fallbackDate;
-  if (!resultDate) return null;
+  const resultDate = item.resultDate ?? null;
+  const occurredDate = resultDate ?? fallbackDate;
+  if (!occurredDate) return null;
 
   const data = {
     studentId: item.studentId,
     courseId: text(item.courseId),
     subjectId: text(item.subjectId),
-    periodId: text(item.periodId) ?? periodId,
+    termId: text(item.termId) ?? text(item.periodId) ?? periodId,
+    periodId: text(item.periodId) ?? text(item.termId) ?? periodId,
+    enrollmentId: text(item.enrollmentId),
     subjectCode: item.subjectCode,
     subjectName: item.subjectName,
+    courseCode: item.courseCode,
     careerId: text(item.careerId),
     planId: text(item.planId),
     siteId: item.siteId ?? null,
-    teachers: item.teachers,
+    academicSiteId: text(item.academicSiteId),
+    siteName: item.siteName,
+    teachers: item.teachers ?? [],
     finalGrade: item.finalGrade ?? null,
     status: item.status,
+    passed: item.passed === true,
     resultDate,
   };
+  const key = resultDate
+    ? `${item.studentId}|${text(item.courseId)}|${resultDate}|${item.status}`
+    : `${item.studentId}|${text(item.courseId)}|${item.status}|${text(item.enrollmentId)}`;
 
   return {
     specVersion: "1.0",
-    eventId: uuidV5(`${item.studentId}|${text(item.courseId)}|${resultDate}|${item.status}`),
+    eventId: uuidV5(key),
     eventType: EVENT_TYPE,
     source: "academic",
-    occurredAt: occurredAtOf(resultDate),
+    occurredAt: occurredAtOf(occurredDate),
     subject: `course/${text(item.courseId)}`,
     causationId: null,
     actor: { type: "service", id: "analytics-backfill" },
@@ -81,7 +95,8 @@ async function main(): Promise<void> {
   const periods = await academicGateway.listPeriods();
   const requested = arg("period")?.split(",").map((id) => id.trim()).filter(Boolean);
   const targets = requested ?? periods.map((period) => String(period.id));
-  const endOf = new Map(periods.map((period) => [String(period.id), period.fechaFin]));
+  // Sin resultDate (estado no final) el evento se ubica al inicio del período.
+  const startOf = new Map(periods.map((period) => [String(period.id), period.fechaInicio]));
 
   console.log(`Gestión Académica: ${gatewayModes.academic}. Base: ${new URL(config.databaseUrl).host}. Períodos: ${targets.join(", ")}${dryRun ? " (dry-run)" : ""}`);
 
@@ -90,16 +105,20 @@ async function main(): Promise<void> {
     onUserChanged: (userId) => backofficeGateway.invalidateUser(userId),
   });
   const counts = { read: 0, stored: 0, duplicate: 0, ignored: 0, invalid: 0, skipped: 0 };
+  const byStatus = new Map<string, Map<string, number>>();
 
   for (const periodId of targets) {
     let cursor: string | undefined;
     let periodRead = 0;
+    const periodStatus = new Map<string, number>();
+    byStatus.set(periodId, periodStatus);
     do {
       const page = await academicGateway.listCourseResults(periodId, cursor, limit);
       for (const item of page.items) {
         counts.read++;
         periodRead++;
-        const envelope = toEnvelope(item, periodId, endOf.get(periodId));
+        periodStatus.set(item.status, (periodStatus.get(item.status) ?? 0) + 1);
+        const envelope = toEnvelope(item, periodId, startOf.get(periodId));
         if (!envelope) {
           counts.skipped++;
           continue;
@@ -115,7 +134,7 @@ async function main(): Promise<void> {
       }
       cursor = page.nextCursor ?? undefined;
     } while (cursor);
-    console.log(`Período ${periodId}: ${periodRead} resultados. Acumulado: ${JSON.stringify(counts)}`);
+    console.log(`Período ${periodId}: ${periodRead} resultados por estado ${JSON.stringify(Object.fromEntries(periodStatus))}. Acumulado: ${JSON.stringify(counts)}`);
   }
 }
 
