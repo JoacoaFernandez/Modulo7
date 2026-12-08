@@ -53,8 +53,10 @@ export async function queryTopProducts(prisma: PrismaClient, month: MonthRange, 
 //   facturado = compras (dining.purchase.completed.v1, DINING_PURCHASE) + reservas cobradas (DINING_RESERVATION) − reintegros.
 // El reintegro es la devolución completa cuando la persona asiste (dining.attendance.recorded.v1, con `refundAmount`
 // opcional: si no viene es el monto de la reserva) y se descuenta en el mes de la ASISTENCIA (hora Argentina), no en el
-// de la reserva. Si cancela o no se presenta (reason "NO_SHOW") el cobro queda: la reserva se sigue facturando.
-// Reserva cobrada: creada en el rango y sin su cancelación (cruce por reservationId, sin límite de fecha). Tickets =
+// de la reserva. Si el usuario cancela o no se presenta (reason "NO_SHOW") el cobro queda: la reserva se sigue
+// facturando (R4.3: sólo se restituye si se presenta). La única cancelación que Comedor reintegra es la baja del
+// usuario (reason "USER_DISABLED"): esa sí deja de facturarse (I-40, re-test de G8 del 04/12).
+// Reserva cobrada: creada en el rango y sin cancelación reintegrada (cruce por reservationId, sin límite de fecha). Tickets =
 // reservas cobradas no reintegradas por completo + compras; ticket promedio = facturación / tickets. Las compras se pueden
 // excluir con DINING_INCLUDE_PURCHASES (dashboard.config.ts) y los reintegros con DINING_REVENUE_NET_OF_ATTENDANCE=false
 // (por defecto true). Sin filtro de sede: el tablero muestra todas las sedes y el filtro sólo resalta.
@@ -79,7 +81,7 @@ export async function queryDiningRevenue(
       WHERE NOT EXISTS (SELECT 1 FROM inbox_events c
                         WHERE c.event_type = 'dining.reservation.cancelled.v1'
                           AND c.data->>'reservationId' = r.reservation_id
-                          AND COALESCE(c.data->>'reason', '') <> 'NO_SHOW')
+                          AND c.data->>'reason' = 'USER_DISABLED')
     ),
     refunds AS (
       SELECT DISTINCT ON (r.reservation_id)

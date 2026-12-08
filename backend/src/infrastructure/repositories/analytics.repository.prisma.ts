@@ -181,7 +181,11 @@ export class AnalyticsRepositoryPrisma implements AnalyticsRepository {
     return {
       sites: [
         AGGREGATE_SITE,
+        // Las activas primero; las dadas de baja también, porque pueden tener movimientos en meses ya cerrados (W-63).
         ...sites.value.filter((site) => site.status === "ACTIVE").map((site) => ({ id: site.siteId, name: site.name, isAggregate: false })),
+        ...sites.value
+          .filter((site) => site.status !== "ACTIVE")
+          .map((site) => ({ id: site.siteId, name: `${site.name} (inactiva)`, isAggregate: false })),
       ],
       quarters: buildQuarterCatalog(started, now),
       periods,
