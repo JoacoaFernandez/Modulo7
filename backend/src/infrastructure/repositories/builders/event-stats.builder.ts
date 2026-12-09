@@ -115,8 +115,8 @@ export async function buildEventStats(
     totalAttendees: totals.present,
     totalRegistered: totals.registered,
     averageAttendanceRate: attendanceRate(totals.present, totals.registered),
-    // Concurrencia sobre el cupo ofrecido (`capacity`); sin cupo informado no hay tasa.
-    capacityOccupancy: totals.capacity > 0 ? percentage(totals.present, totals.capacity) : 0,
+    // Inscriptos sobre el cupo ofrecido (`capacity`), como dice la tarjeta; sin cupo informado no hay tasa.
+    capacityOccupancy: totals.capacity > 0 ? percentage(totals.registered, totals.capacity) : 0,
     bestAttendance: highlight(ranked[0]),
     worstAttendance: highlight(ranked[ranked.length - 1]),
     monthlySeries,

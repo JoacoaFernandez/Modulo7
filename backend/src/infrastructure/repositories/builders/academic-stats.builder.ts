@@ -271,7 +271,8 @@ export async function buildAcademicStats(prisma: PrismaClient, filters: Academic
       const subject = [...agg.subjects.values()].sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, "es"))[0];
 
       return {
-        teacherName: names.get(id) ?? `Docente ${id.slice(0, 8)}`,
+        // Sin ficha en Backoffice: el final del id distingue a los docentes (los UUID de prueba empiezan todos con 0).
+        teacherName: names.get(id) ?? `Docente …${id.slice(-4)}`,
         subjectName: subject?.name ?? "—",
         approvalRate: rate,
         delta: rateDelta(rate, previousId ? rateOf(agg.byQuarter.get(previousId)) : undefined),
