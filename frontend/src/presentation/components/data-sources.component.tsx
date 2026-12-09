@@ -30,7 +30,7 @@ export function DataSources({ sources, isLoading, error }: DataSourcesProps) {
     <SectionCard className="p-5 sm:p-6">
       <SectionHeader
         title="Fuentes de eventos"
-        description="Módulos de UADEnet que le mandan eventos a Analítica Institucional por POST /api/analytics/events"
+        description="Módulos de UADEnet que le mandan eventos a Analítica Institucional por la cola de CORE (analytics.all-events.v1)"
       />
 
       {isLoading && <p className="text-sm text-muted-foreground">Cargando fuentes…</p>}
