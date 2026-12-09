@@ -29,7 +29,8 @@ export async function queryHeldEvents(prisma: PrismaClient, from: string, to: st
       SELECT DISTINCT ON (e.data->>'eventId')
         e.data->>'eventId' AS event_id, (e.data->>'endAt')::timestamptz AS end_at,
         COALESCE((e.data->>'capacity')::int, 0) AS capacity,
-        NULLIF(e.data->>'category', '') AS category,
+        -- G6 la manda en minúscula (workshop, seminario, congreso, charla): se muestra con inicial mayúscula.
+        INITCAP(NULLIF(e.data->>'category', '')) AS category,
         CASE WHEN COALESCE((e.data->>'price')::numeric, 0) > 0 THEN 'Pago' ELSE 'Gratuito' END AS price_class,
         l.site_id
       FROM inbox_events e LEFT JOIN loc l ON l.location_id = e.data->>'locationId'
@@ -41,9 +42,13 @@ export async function queryHeldEvents(prisma: PrismaClient, from: string, to: st
       h.capacity,
       (SELECT COUNT(DISTINCT r.data->>'registrationId')::int FROM inbox_events r
         WHERE r.event_type = 'events.registration.completed.v1' AND r.data->>'eventId' = h.event_id) AS registered,
-      (SELECT COUNT(DISTINCT a.data->>'userId')::int FROM inbox_events a
-        WHERE a.event_type = 'events.attendance.recorded.v1' AND a.data->>'eventId' = h.event_id
-          AND (a.data->>'present')::boolean) AS present
+      -- Vale la última marca de cada persona: G6 manda present=false sólo para revertir un ingreso ya registrado.
+      (SELECT COUNT(*)::int FROM (
+         SELECT DISTINCT ON (a.data->>'userId') (a.data->>'present')::boolean AS present
+         FROM inbox_events a
+         WHERE a.event_type = 'events.attendance.recorded.v1' AND a.data->>'eventId' = h.event_id
+         ORDER BY a.data->>'userId', COALESCE(NULLIF(a.data->>'checkedAt', '')::timestamptz, a.occurred_at) DESC
+       ) last WHERE last.present) AS present
     FROM held h
     WHERE h.end_at >= ${from}::timestamptz AND h.end_at < LEAST(${to}::timestamptz, now())
       ${siteId === null ? Prisma.empty : Prisma.sql`AND h.site_id = ${siteId}`}`;
