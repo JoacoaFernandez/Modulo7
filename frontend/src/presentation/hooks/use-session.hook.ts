@@ -15,6 +15,8 @@ export interface SessionState {
   // Filtros propios de la sección de eventos, independientes de los demás tableros.
   eventsSiteId: string | null;
   eventsMonth: string | null;
+  // Sede del ranking de la tienda: es lo único del tablero financiero que se filtra por sede.
+  storeSiteId: string | null;
 }
 
 export interface SessionContextValue extends SessionState {
@@ -31,6 +33,7 @@ export interface SessionContextValue extends SessionState {
   setMonth: (month: string) => void;
   setEventsSiteId: (siteId: string) => void;
   setEventsMonth: (month: string) => void;
+  setStoreSiteId: (siteId: string) => void;
 }
 
 export const SessionContext = createContext<SessionContextValue | null>(null);

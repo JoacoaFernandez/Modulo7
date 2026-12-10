@@ -87,6 +87,9 @@ for (const event of dataset.events) {
   }
 }
 
+// Neto de sueldos por mes (el PAYROLL de aggregates): lo reusa backoffice/payroll-summary para que las dos fuentes cierren.
+const payrollNetByYm = new Map<string, number>();
+
 {
   const rng = createRng(20261109);
   const todayYm = argYm(DEMO_NOW);
@@ -108,6 +111,7 @@ for (const event of dataset.events) {
     const scholarship = rounded(1_800_000 * 1.015 ** span.index);
     // El sueldo se liquida a fin de mes: en el mes en curso todavía no hay acreditaciones.
     const payroll = partial ? 0 : rounded(9_000_000 * 1.018 ** span.index);
+    payrollNetByYm.set(span.ym, payroll);
 
     const groups = [
       group("TOP_UP", "CREDIT", topUp, topUp / 14_000),
@@ -153,6 +157,76 @@ put("backoffice/sites.json", {
   })),
   nextCursor: null,
 });
+
+// Totales de sueldos (GET /internal/v1/payroll/summary): un archivo por mes con su item. El neto es el PAYROLL de
+// core/wallets-aggregates del mismo mes (todo pagado: el demo no tiene reversas de sueldo); el bruto sale de descuentos del 17 %
+// (jubilación 11 %, obra social 3 %, Ley 19.032 3 %). Las aperturas reparten con pesos fijos y cierran al centavo.
+{
+  // Reparte `total` (en pesos) según `weights`, en centavos, y le suma el redondeo al primero: la suma da exacto.
+  const split = (total: number, weights: readonly number[]): number[] => {
+    const cents = Math.round(total * 100);
+    const sum = weights.reduce((acc, weight) => acc + weight, 0);
+    const parts = weights.map((weight) => Math.floor((cents * weight) / sum));
+    parts[0] += cents - parts.reduce((acc, part) => acc + part, 0);
+    return parts.map((part) => part / 100);
+  };
+  const JOBS = [
+    { job: "TEACHER", weight: 0.62, categories: [["DOCENTE_TITULAR", "Docente Titular", 0.3], ["DOCENTE_ADJUNTO", "Docente Adjunto", 0.4], ["DOCENTE_JTP", "Jefe de Trabajos Prácticos", 0.3]] },
+    { job: "ADMIN", weight: 0.38, categories: [["ADMIN_JEFATURA", "Jefatura", 0.35], ["ADMIN_SEMISENIOR", "Administrativo Semi-Senior", 0.65]] },
+  ] as const;
+  const SITE_WEIGHTS: Record<string, number> = { monserrat: 0.4, belgrano: 0.22, pinamar: 0.12, online: 0.08, recoleta: 0.18 };
+  const payrollSites = SITES.filter((site) => site.status === "ACTIVE");
+
+  for (const span of SPANS) {
+    const net = payrollNetByYm.get(span.ym) ?? 0;
+    if (net === 0) continue;
+    const gross = Math.round((net / 0.83) * 100) / 100;
+    const deductions = Math.round((gross - net) * 100) / 100;
+    const salaries = Math.round(net / 19_000);
+    const opening = (parts: { gross: number[]; deductions: number[]; net: number[]; salaries: number[] }, index: number) => ({
+      salaries: parts.salaries[index],
+      gross: money(parts.gross[index]),
+      deductions: money(parts.deductions[index]),
+      net: money(parts.net[index]),
+    });
+    // Mismos pesos para bruto, descuentos y neto (así cada apertura cumple gross - deductions = net); sueldos repartidos en enteros.
+    const partsFor = (weights: readonly number[]) => {
+      const grossParts = split(gross, weights);
+      const deductionParts = split(deductions, weights);
+      const salaryParts = split(salaries / 100, weights).map((value) => Math.round(value * 100));
+      return { gross: grossParts, deductions: deductionParts, net: grossParts.map((value, index) => Math.round((value - deductionParts[index]) * 100) / 100), salaries: salaryParts };
+    };
+
+    const jobParts = partsFor(JOBS.map((job) => job.weight));
+    const categories = JOBS.flatMap((job) => job.categories.map(([category, name, weight]) => ({ category, name, weight: job.weight * weight })));
+    const categoryParts = partsFor(categories.map((category) => category.weight));
+    const siteParts = partsFor(payrollSites.map((site) => SITE_WEIGHTS[site.key] ?? 0.1));
+    const [base, presentismo] = split(gross, [0.92, 0.08]);
+    const [jubilacion, obraSocial, ley19032] = split(deductions, [11, 3, 3]);
+
+    put(`backoffice/payroll-summary/${span.ym}.json`, {
+      period: span.ym,
+      people: Math.round(salaries * 0.96),
+      salaries,
+      gross: money(gross),
+      deductions: money(deductions),
+      net: money(net),
+      paid: money(net),
+      reversed: "0.00",
+      pending: "0.00",
+      concepts: [
+        { code: "SUELDO_BASE", name: "Sueldo básico", type: "EARNING", amount: money(base) },
+        { code: "PRESENTISMO", name: "Presentismo", type: "EARNING", amount: money(presentismo) },
+        { code: "JUBILACION", name: "Aporte jubilatorio", type: "DEDUCTION", amount: money(jubilacion) },
+        { code: "OBRA_SOCIAL", name: "Obra social", type: "DEDUCTION", amount: money(obraSocial) },
+        { code: "LEY_19032", name: "Ley 19.032 (PAMI)", type: "DEDUCTION", amount: money(ley19032) },
+      ],
+      byJob: JOBS.map((job, index) => ({ job: job.job, ...opening(jobParts, index) })),
+      byCategory: categories.map((category, index) => ({ category: category.category, name: category.name, ...opening(categoryParts, index) })),
+      bySite: payrollSites.map((site, index) => ({ siteId: site.id, name: site.name, ...opening(siteParts, index) })),
+    });
+  }
+}
 
 for (const teacher of TEACHERS) {
   put(`backoffice/users/${teacher.id}.json`, {
@@ -326,6 +400,7 @@ const MANAGED_DIRS: [dir: string, filter: (name: string) => boolean][] = [
   ["academic/curso-detalle", (name) => name.endsWith(".json")],
   ["academic/resultados-cursada", (name) => name.endsWith(".json")],
   ["backoffice/users", (name) => name.endsWith(".json")],
+  ["backoffice/payroll-summary", (name) => /^\d{4}-\d{2}\.json$/.test(name)],
   ["core/wallets-aggregates", (name) => /^\d{4}-\d{2}\.json$/.test(name)],
 ];
 

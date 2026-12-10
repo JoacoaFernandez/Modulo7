@@ -87,6 +87,7 @@ export class AnalyticsRepositoryPrisma implements AnalyticsRepository {
       sites: catalogs.sites,
       months: this.getMonthsSync(),
       wallet: this.gateways.wallet,
+      backoffice: this.gateways.backoffice,
       warnings: new WarningCollector(backofficeOnly(catalogs.warnings)),
       diningNetOfAttendance: this.gateways.diningNetOfAttendance,
       now: this.now(),

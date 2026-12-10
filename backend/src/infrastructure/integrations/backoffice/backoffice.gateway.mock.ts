@@ -1,5 +1,7 @@
-// Backoffice mock: mocks/backoffice/sites.json (respuesta completa, sin paginar) y users/<userId>.json.
-import { BackofficeGateway, BackofficeSite } from "../../../domain/gateways/backoffice.gateway";
+// Backoffice mock: mocks/backoffice/sites.json (respuesta completa, sin paginar), users/<userId>.json y payroll-summary/<AAAA-MM>.json
+// (un archivo = un item de un mes; el mock arma la respuesta con los meses pedidos y completa en cero los que no tienen archivo).
+import { BackofficeGateway, BackofficeSite, PayrollMonth, PayrollSummary } from "../../../domain/gateways/backoffice.gateway";
+import { nextMonthYm } from "../../../domain/services/wallet-range.service";
 import { GatewayError } from "../../../domain/gateways/gateway-error";
 import { MockFileStore } from "../mock/mock-file-store";
 import { displayName } from "./backoffice.gateway.http";
@@ -29,4 +31,32 @@ export class BackofficeGatewayMock implements BackofficeGateway {
   }
 
   invalidateUser(): void {}
+
+  async getPayrollSummary(fromYm: string, toYm: string): Promise<PayrollSummary> {
+    const items: PayrollMonth[] = [];
+    for (let ym = fromYm; ym <= toYm && items.length < 24; ym = nextMonthYm(ym)) {
+      const content = await this.store.readOptional("backoffice", `payroll-summary/${this.store.key("backoffice", ym)}.json`);
+      items.push(content === undefined ? emptyPayrollMonth(ym) : ({ ...(content as PayrollMonth), period: ym }));
+    }
+    return { currency: "ARS", from: fromYm, to: toYm, generatedAt: new Date().toISOString(), items };
+  }
+}
+
+// Mes sin liquidaciones: todo en cero, como lo devuelve Backoffice.
+export function emptyPayrollMonth(period: string): PayrollMonth {
+  return {
+    period,
+    people: 0,
+    salaries: 0,
+    gross: "0.00",
+    deductions: "0.00",
+    net: "0.00",
+    paid: "0.00",
+    reversed: "0.00",
+    pending: "0.00",
+    concepts: [],
+    byJob: [],
+    byCategory: [],
+    bySite: [],
+  };
 }

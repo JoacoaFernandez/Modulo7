@@ -15,6 +15,7 @@ Cada archivo se lee **en cada llamada** (sin caché ni watcher): editar un `.jso
 | CORE login | `core/users.json` | error de configuración (500) |
 | Backoffice `sites` | `backoffice/sites.json` (siempre completo, sin paginar) | error de configuración (500) |
 | Backoffice `users/{userId}` | `backoffice/users/<userId>.json` | `404 RESOURCE_NOT_FOUND` |
+| Backoffice `payroll/summary?from=AAAA-MM&to=AAAA-MM` | `backoffice/payroll-summary/<AAAA-MM>.json` de **cada mes del rango** (`from` y `to` incluidos). Cada archivo es el item de ese mes tal cual (`period`, `people`, `salaries`, `gross`, `deductions`, `net`, `paid`, `reversed`, `pending`, `concepts`, `byJob`, `byCategory`, `bySite`); el mock arma `{currency, from, to, generatedAt, items}`. En el demo el `net` es el `PAYROLL` de `core/wallets-aggregates` del mismo mes | ese mes en cero (como Backoffice con un mes sin liquidaciones) |
 | G9 `periodos`, `sedes`, `carreras` | `academic/periodos.json`, `sedes.json`, `carreras.json` | error de configuración (500) |
 | G9 `carreras/{id}/planes` | `academic/planes/<carreraId>.json` | `404 RESOURCE_NOT_FOUND` |
 | G9 `planes/{id}/asignaturas` | `academic/asignaturas/<planId>.json` | lista vacía |
@@ -72,6 +73,6 @@ npm run mocks:migrate-academic              # lleva mocks/academic/ al shape rea
 npm run mocks:check                         # valida el shape de cada archivo y que los ids referenciados existan
 ```
 
-`mocks:check` falla si un `asignaturaId`, `sedeId`, `docenteId` o `periodoId` de los mocks no existe, si un `courseId`, `subjectId`, `periodId` o `siteId` de los eventos del demo no está en los mocks, o si un docente de un curso no tiene ficha en `backoffice/users/`. Correlo después de editar a mano.
+`mocks:check` falla si un `asignaturaId`, `sedeId`, `docenteId` o `periodoId` de los mocks no existe, si un `courseId`, `subjectId`, `periodId` o `siteId` de los eventos del demo no está en los mocks, si un docente de un curso no tiene ficha en `backoffice/users/`, o si los totales de `backoffice/payroll-summary/` no cierran (`gross - deductions = net`, `paid + reversed + pending = net`, conceptos y aperturas que suman lo del mes, `siteId` que exista). Correlo después de editar a mano.
 
 Si cambiás el dataset del demo (`demo/dataset.ts` o `demo/ids.ts`): regenerá los mocks, y para recargar los eventos corré `npm run db:demo:clear && npm run db:demo` (los `eventId` salen de claves estables: un evento que cambia de contenido pero no de clave no se reinserta sin borrar antes).

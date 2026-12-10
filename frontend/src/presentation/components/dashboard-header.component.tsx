@@ -16,7 +16,7 @@ interface FilterSelectProps {
   onChange: (value: string) => void;
 }
 
-function FilterSelect({ label, value, options, onChange }: FilterSelectProps) {
+export function FilterSelect({ label, value, options, onChange }: FilterSelectProps) {
   return (
     <label className="flex max-w-full min-w-0 items-center gap-[7px] rounded-[7px] border border-[#DCE1E8] bg-[var(--app-bg)] px-2.5 py-[7px]">
       <span className="text-[10px] font-medium tracking-[0.1em] text-[#647188] uppercase">{label}</span>
@@ -35,8 +35,8 @@ function FilterSelect({ label, value, options, onChange }: FilterSelectProps) {
   );
 }
 
-// Filtro de facultad: sólo lo pasa el tablero académico, así que no aparece en los demás.
-interface FacultyFilter {
+// Filtro opcional del header (facultad: sólo el académico; sede: académico y eventos).
+interface HeaderFilter {
   value: string;
   options: FilterOption[];
   onChange: (value: string) => void;
@@ -47,10 +47,9 @@ interface DashboardHeaderProps {
   title: string;
   // Los filtros de sede y período no aplican a "Fuentes de datos": ahí se ocultan.
   showFilters: boolean;
-  siteId: string;
-  siteOptions: FilterOption[];
-  onSiteChange: (value: string) => void;
-  facultyFilter?: FacultyFilter;
+  // Sin siteFilter no hay filtro global de sede (financiero: sólo la tienda se filtra por sede, en su tarjeta).
+  siteFilter?: HeaderFilter;
+  facultyFilter?: HeaderFilter;
   // "Cuatrimestre" en el tablero académico, "Período" en el resto.
   periodLabel: string;
   periodValue: string;
@@ -67,9 +66,7 @@ export function DashboardHeader({
   eyebrow,
   title,
   showFilters,
-  siteId,
-  siteOptions,
-  onSiteChange,
+  siteFilter,
   facultyFilter,
   periodLabel,
   periodValue,
@@ -99,7 +96,9 @@ export function DashboardHeader({
       <div className="flex flex-wrap items-center gap-2.5">
         {showFilters && (
           <>
-            <FilterSelect label="Sede" value={siteId} options={siteOptions} onChange={onSiteChange} />
+            {siteFilter && (
+              <FilterSelect label="Sede" value={siteFilter.value} options={siteFilter.options} onChange={siteFilter.onChange} />
+            )}
             {facultyFilter && (
               <FilterSelect
                 label="Facultad"

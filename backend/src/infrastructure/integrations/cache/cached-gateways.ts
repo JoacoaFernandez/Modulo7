@@ -53,6 +53,15 @@ export class CachedBackofficeGateway implements BackofficeGateway {
     this.cache.delete(`user:${userId}`);
     this.inner.invalidateUser(userId);
   }
+
+  // Rango que termina antes del mes en curso: 24 h (igual se puede revertir un sueldo viejo, pero es raro); si incluye el mes en
+  // curso, CACHE_TTL_SECONDS_AGGREGATES, el mismo que los agregados de CORE con los que se compara.
+  getPayrollSummary(fromYm: string, toYm: string) {
+    const closed = toYm < currentMonthYm(new Date());
+    return this.cache.wrap(`payroll:${fromYm}|${toYm}`, closed ? CLOSED_MONTH_TTL_SECONDS : this.ttls.aggregates, () =>
+      this.inner.getPayrollSummary(fromYm, toYm),
+    );
+  }
 }
 
 export class CachedAcademicGateway implements AcademicGateway {

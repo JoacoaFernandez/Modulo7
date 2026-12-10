@@ -32,6 +32,31 @@ export interface AdministrativeExpense {
   color: string;
 }
 
+// Sueldos según Backoffice: cantidad de sueldos y montos en millones.
+export interface PayrollFigures {
+  // Quien tiene dos cargos cobra dos sueldos.
+  salaries: number;
+  gross: number;
+  deductions: number;
+  net: number;
+  formattedGross: string;
+  formattedDeductions: string;
+  formattedNet: string;
+}
+
+// Totales de sueldos del mes (GET /internal/v1/payroll/summary de Backoffice). El neto es lo mismo que el PAYROLL de CORE: el
+// tablero no suma las dos fuentes (egresos y balance siguen con lo acreditado en CORE).
+export interface PayrollStats extends PayrollFigures {
+  people: number;
+  // Cómo se reparte el neto: pagado (y no devuelto), devuelto después de pagarse y pendiente.
+  paid: number;
+  reversed: number;
+  pending: number;
+  formattedPaid: string;
+  formattedReversed: string;
+  formattedPending: string;
+}
+
 export interface TopSellingProduct {
   productName: string;
   category: string;
@@ -63,7 +88,10 @@ export interface FinancialStats {
   kpis: KpiCard[];
   // Hasta seis meses, terminando en el seleccionado: alimenta las barras de ingresos/egresos y el área del saldo acumulado.
   monthlyBalance: MonthlyBalancePoint[];
+  // Gastos administrativos del mes: sueldos brutos de Backoffice por puesto (docentes, administrativos) y becas de CORE.
   administrativeExpenses: AdministrativeExpense[];
+  // Sueldos del mes según Backoffice; null si Backoffice no respondió (hay un warning).
+  payroll: PayrollStats | null;
   // Top de productos del mes por unidades vendidas (store.purchase.completed.v1; no hay evento de devolución).
   topSellingProducts: TopSellingProduct[];
   // Top de productos del mes por facturación; mismo tipo y límite que el anterior.

@@ -1,5 +1,6 @@
-// Backoffice real (G8): GET /internal/v1/sites y /internal/v1/users/{userId} (permiso backoffice:read).
-import { BackofficeGateway, BackofficeSite } from "../../../domain/gateways/backoffice.gateway";
+// Backoffice real (G8): GET /internal/v1/sites, /internal/v1/users/{userId} (permiso backoffice:read) y /internal/v1/payroll/summary
+// (además, el clientId tiene que estar habilitado por Backoffice: sólo analytics-service; si no, 403).
+import { BackofficeGateway, BackofficeSite, PayrollSummary } from "../../../domain/gateways/backoffice.gateway";
 import { GatewayError } from "../../../domain/gateways/gateway-error";
 import { HttpClient } from "../http/http-client";
 
@@ -42,6 +43,17 @@ export class BackofficeGatewayHttp implements BackofficeGateway {
 
   // Sin caché propia (la envuelve CachedBackofficeGateway).
   invalidateUser(): void {}
+
+  async getPayrollSummary(fromYm: string, toYm: string): Promise<PayrollSummary> {
+    const body = await this.http.request<PayrollSummary>({
+      path: "/internal/v1/payroll/summary",
+      query: { from: fromYm, to: toYm },
+    });
+    if (!body || !Array.isArray(body.items)) {
+      throw new GatewayError("backoffice", 502, "INVALID_RESPONSE", "Backoffice devolvió payroll/summary sin items.");
+    }
+    return body;
+  }
 }
 
 export function displayName(user: { firstName?: string; lastName?: string } | undefined): string | null {

@@ -27,6 +27,8 @@ export interface InstitutionalAnalyticsFilters {
 interface Loaded {
   // Filtros con los que se pidió este resultado: si no coinciden con los actuales, está viejo.
   key: string;
+  // Clave sin la sede en el financiero: si sólo cambió la sede de la tienda, se sigue mostrando el tablero.
+  group: string;
   // reloadToken con el que se pidió: si es menor al actual, hay una recarga en curso.
   token: number;
   academicStats: AcademicStats | null;
@@ -48,6 +50,8 @@ export function useInstitutionalAnalytics(filters: InstitutionalAnalyticsFilters
   const { section, enabled, siteId, quarter, facultyId, month } = filters;
   // Cada sección sólo depende de sus filtros: cambiar el cuatrimestre no refetchea eventos, etc.
   const key = section === "academic" ? `${section}|${siteId}|${quarter}|${facultyId ?? ""}` : `${section}|${siteId}|${month}`;
+  // En el financiero la sede sólo recorta el ranking de la tienda: mientras llega, se mantiene lo que ya se ve.
+  const group = section === "financial" ? `${section}|${month}` : key;
 
   useEffect(() => {
     if (section === "sources" || !enabled) return;
@@ -71,12 +75,13 @@ export function useInstitutionalAnalytics(filters: InstitutionalAnalyticsFilters
     request
       .then((stats) => {
         if (signal.aborted) return;
-        setLoaded({ key, token: reloadToken, ...stats, error: null });
+        setLoaded({ key, group, token: reloadToken, ...stats, error: null });
       })
       .catch((error: Error) => {
         if (signal.aborted) return;
         setLoaded({
           key,
+          group,
           token: reloadToken,
           academicStats: null,
           financialStats: null,
@@ -86,15 +91,18 @@ export function useInstitutionalAnalytics(filters: InstitutionalAnalyticsFilters
       });
 
     return () => controller.abort();
-  }, [key, section, enabled, siteId, quarter, facultyId, month, reloadToken]);
+  }, [key, group, section, enabled, siteId, quarter, facultyId, month, reloadToken]);
 
   const reload = useCallback(() => setReloadToken((token) => token + 1), []);
 
   if (section === "sources") {
-    return { academicStats: null, financialStats: null, eventsStats: null, isLoading: false, isRefreshing: false, error: null, reload };
+    return { academicStats: null, financialStats: null, eventsStats: null, isLoading: false, isRefreshing: false, isSwitchingSite: false, error: null, reload };
   }
 
-  const current = loaded?.key === key ? loaded : null;
+  const exact = loaded?.key === key ? loaded : null;
+  // Financiero con otra sede de tienda en camino: se muestra el resultado anterior (mismo mes) hasta que llegue.
+  const previous = !exact && loaded?.group === group && !loaded.error ? loaded : null;
+  const current = exact ?? previous;
 
   return {
     academicStats: current?.academicStats ?? null,
@@ -103,6 +111,8 @@ export function useInstitutionalAnalytics(filters: InstitutionalAnalyticsFilters
     isLoading: current === null,
     // Recarga manual en curso: los datos anteriores siguen en pantalla hasta que lleguen los nuevos.
     isRefreshing: current !== null && current.token !== reloadToken,
+    // Cambió la sede de la tienda y todavía no llegó el ranking nuevo.
+    isSwitchingSite: previous !== null,
     error: current?.error ?? null,
     reload,
   };

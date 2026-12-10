@@ -1,5 +1,6 @@
 // Presentation components: tablero financiero. Porta 1:1 la pantalla "Situación económica y
-// financiera" del prototipo (Analitica Institucional.dc.html) contra las primitivas del Paso 6.
+// financiera" del prototipo (Analitica Institucional.dc.html) contra las primitivas del Paso 6. Sólo la tienda se filtra por
+// sede, con su selector en la tarjeta; lo demás es de toda la institución (CORE no informa sede).
 import { useState } from "react";
 import type { FinancialStats } from "@/domain/entities/analytics.entity";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -14,13 +15,18 @@ import { ChartLegend } from "./charts/chart-legend.component";
 import { ChartTooltip } from "./charts/chart-tooltip.component";
 import { GroupedBarChart, type GroupedBarCategory } from "./charts/grouped-bar-chart.component";
 import { AreaLineChart } from "./charts/area-line-chart.component";
-import { StackedBar } from "./charts/stacked-bar.component";
 import { BarList, type BarListRow } from "./charts/bar-list.component";
 import { createScale, buildGappedSeries, buildGridRows, paddedDomain } from "@/lib/chart-scale";
-import { formatCount, formatLastIngestion, formatMillions, formatPercent } from "@/lib/format";
+import { formatCount, formatLastIngestion, formatMillions } from "@/lib/format";
+import { FilterSelect, type FilterOption } from "./dashboard-header.component";
+import { PayrollExpensesCard } from "./payroll-expenses-card.component";
 
 interface FinancialDashboardProps {
   stats: FinancialStats;
+  // Sede del ranking de la tienda: es lo único del tablero que se filtra por sede (lo demás sale de CORE, sin sede).
+  storeSiteFilter: { value: string; options: FilterOption[]; onChange: (value: string) => void };
+  // true mientras llega el ranking de la sede recién elegida (el resto del tablero no cambia).
+  isSwitchingStoreSite: boolean;
 }
 
 const INCOME_COLOR = "#2D5DA1";
@@ -29,7 +35,7 @@ const BALANCE_COLOR = "#127453";
 
 type ProductRanking = "units" | "revenue";
 
-export function FinancialDashboard({ stats }: FinancialDashboardProps) {
+export function FinancialDashboard({ stats, storeSiteFilter, isSwitchingStoreSite }: FinancialDashboardProps) {
   // Criterio del ranking de productos; solo estado local.
   const [ranking, setRanking] = useState<ProductRanking>("units");
   const hasBalanceData = stats.monthlyBalance.some((m) => m.income !== 0 || m.expense !== 0 || (m.balance ?? 0) !== 0);
@@ -79,14 +85,6 @@ export function FinancialDashboard({ stats }: FinancialDashboardProps) {
 
   const maxDining = Math.max(1, ...stats.diningRevenues.map((d) => d.revenue));
 
-  const expenseRows: BarListRow[] = stats.administrativeExpenses.map((expense) => ({
-    key: expense.category,
-    swatchColor: expense.color,
-    primaryLabel: expense.category,
-    valueLabel: expense.formattedAmount,
-    secondaryValueLabel: formatPercent(expense.percentage),
-  }));
-
   const rankedProducts = ranking === "units" ? stats.topSellingProducts : stats.topRevenueProducts;
   const productMetric = (product: (typeof rankedProducts)[number]) =>
     ranking === "units" ? product.unitsSold : product.revenue;
@@ -102,7 +100,7 @@ export function FinancialDashboard({ stats }: FinancialDashboardProps) {
 
   return (
     <div className="flex flex-col gap-4">
-      <DataWarnings warnings={stats.warnings} notice={stats.siteScopeNote} />
+      <DataWarnings warnings={stats.warnings} />
 
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
         {stats.kpis.map((kpi) => (
@@ -159,26 +157,7 @@ export function FinancialDashboard({ stats }: FinancialDashboardProps) {
           )}
         </SectionCard>
 
-        <SectionCard className="px-5 py-[18px]">
-          <SectionHeader
-            title="Gastos administrativos"
-            description={`Composición de egresos de ${stats.month}, salarios incluidos`}
-          />
-          {stats.administrativeExpenses.some((expense) => expense.amount > 0) ? (
-            <>
-              <StackedBar
-                segments={stats.administrativeExpenses.map((expense) => ({
-                  key: expense.category,
-                  color: expense.color,
-                  widthPercent: expense.percentage,
-                }))}
-              />
-              <BarList rows={expenseRows} columns="1fr 96px 52px" />
-            </>
-          ) : (
-            <EmptyState message="Todavía no hay egresos registrados para este período" />
-          )}
-        </SectionCard>
+        <PayrollExpensesCard month={stats.month} expenses={stats.administrativeExpenses} payroll={stats.payroll} />
       </div>
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
@@ -186,27 +165,35 @@ export function FinancialDashboard({ stats }: FinancialDashboardProps) {
           <SectionHeader
             title="Productos más vendidos · Tienda del Campus"
             description={`${ranking === "units" ? "Por unidades vendidas" : "Por facturación"} en ${stats.month}`}
-            right={
-              <Tabs value={ranking} onValueChange={(value) => setRanking(value as ProductRanking)}>
-                <TabsList aria-label="Criterio del ranking de productos" className="h-8 bg-[#EEF1F6]">
-                  {([["units", "Unidades"], ["revenue", "Facturación"]] as const).map(([value, label]) => (
-                    <TabsTrigger
-                      key={value}
-                      value={value}
-                      className="px-3 text-xs text-[#647188] hover:text-[#16243C] data-active:bg-white data-active:text-[#16243C]"
-                    >
-                      {label}
-                    </TabsTrigger>
-                  ))}
-                </TabsList>
-              </Tabs>
-            }
           />
-          {productRows.length > 0 ? (
-            <BarList rows={productRows} columns="180px 1fr 92px" />
-          ) : (
-            <EmptyState message="Todavía no hay ventas de la tienda para este período" />
-          )}
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
+            <FilterSelect
+              label="Sede"
+              value={storeSiteFilter.value}
+              options={storeSiteFilter.options}
+              onChange={storeSiteFilter.onChange}
+            />
+            <Tabs value={ranking} onValueChange={(value) => setRanking(value as ProductRanking)}>
+              <TabsList aria-label="Criterio del ranking de productos" className="h-8 bg-[#EEF1F6]">
+                {([["units", "Unidades"], ["revenue", "Facturación"]] as const).map(([value, label]) => (
+                  <TabsTrigger
+                    key={value}
+                    value={value}
+                    className="px-3 text-xs text-[#647188] hover:text-[#16243C] data-active:bg-white data-active:text-[#16243C]"
+                  >
+                    {label}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+          </div>
+          <div aria-busy={isSwitchingStoreSite} className={`transition-opacity ${isSwitchingStoreSite ? "opacity-50" : ""}`}>
+            {productRows.length > 0 ? (
+              <BarList rows={productRows} columns="180px 1fr 92px" />
+            ) : (
+              <EmptyState message="Todavía no hay ventas de la tienda para este período" />
+            )}
+          </div>
         </SectionCard>
 
         <SectionCard className="px-5 py-[18px]">
@@ -237,12 +224,12 @@ export function FinancialDashboard({ stats }: FinancialDashboardProps) {
                     <div
                       key={dining.siteName}
                       className="flex items-end justify-center"
-                      style={{ height: 132, padding: "0 18%", opacity: dining.isSelected ? 1 : 0.55 }}
+                      style={{ height: 132, padding: "0 18%" }}
                     >
                       <div
                         className="w-full rounded-t"
                         style={{
-                          background: dining.isSelected ? "#2D5DA1" : "#C6D5EA",
+                          background: "#2D5DA1",
                           height: `${(dining.revenue / maxDining) * 100}%`,
                         }}
                       />
@@ -259,7 +246,6 @@ export function FinancialDashboard({ stats }: FinancialDashboardProps) {
                   <div
                     key={dining.siteName}
                     className="flex flex-col items-center gap-[3px] text-center"
-                    style={{ opacity: dining.isSelected ? 1 : 0.55 }}
                   >
                     <span className="text-[11px] font-medium text-[#2A3A57]">{dining.siteName}</span>
                     <span className="text-[12.5px] font-semibold whitespace-nowrap text-[#16243C]">{dining.formattedRevenue}</span>

@@ -1,0 +1,143 @@
+{
+  "period": "2026-03",
+  "people": 455,
+  "salaries": 474,
+  "gross": "10843373.49",
+  "deductions": "1843373.49",
+  "net": "9000000.00",
+  "paid": "9000000.00",
+  "reversed": "0.00",
+  "pending": "0.00",
+  "concepts": [
+    {
+      "code": "SUELDO_BASE",
+      "name": "Sueldo básico",
+      "type": "EARNING",
+      "amount": "9975903.62"
+    },
+    {
+      "code": "PRESENTISMO",
+      "name": "Presentismo",
+      "type": "EARNING",
+      "amount": "867469.87"
+    },
+    {
+      "code": "JUBILACION",
+      "name": "Aporte jubilatorio",
+      "type": "DEDUCTION",
+      "amount": "1192771.09"
+    },
+    {
+      "code": "OBRA_SOCIAL",
+      "name": "Obra social",
+      "type": "DEDUCTION",
+      "amount": "325301.20"
+    },
+    {
+      "code": "LEY_19032",
+      "name": "Ley 19.032 (PAMI)",
+      "type": "DEDUCTION",
+      "amount": "325301.20"
+    }
+  ],
+  "byJob": [
+    {
+      "job": "TEACHER",
+      "salaries": 294,
+      "gross": "6722891.57",
+      "deductions": "1142891.57",
+      "net": "5580000.00"
+    },
+    {
+      "job": "ADMIN",
+      "salaries": 180,
+      "gross": "4120481.92",
+      "deductions": "700481.92",
+      "net": "3420000.00"
+    }
+  ],
+  "byCategory": [
+    {
+      "category": "DOCENTE_TITULAR",
+      "name": "Docente Titular",
+      "salaries": 89,
+      "gross": "2016867.49",
+      "deductions": "342867.49",
+      "net": "1674000.00"
+    },
+    {
+      "category": "DOCENTE_ADJUNTO",
+      "name": "Docente Adjunto",
+      "salaries": 117,
+      "gross": "2689156.62",
+      "deductions": "457156.62",
+      "net": "2232000.00"
+    },
+    {
+      "category": "DOCENTE_JTP",
+      "name": "Jefe de Trabajos Prácticos",
+      "salaries": 88,
+      "gross": "2016867.46",
+      "deductions": "342867.46",
+      "net": "1674000.00"
+    },
+    {
+      "category": "ADMIN_JEFATURA",
+      "name": "Jefatura",
+      "salaries": 63,
+      "gross": "1442168.67",
+      "deductions": "245168.67",
+      "net": "1197000.00"
+    },
+    {
+      "category": "ADMIN_SEMISENIOR",
+      "name": "Administrativo Semi-Senior",
+      "salaries": 117,
+      "gross": "2678313.25",
+      "deductions": "455313.25",
+      "net": "2223000.00"
+    }
+  ],
+  "bySite": [
+    {
+      "siteId": "3e9b0a12-55cc-4d77-9a01-6b2f8c4e1d90",
+      "name": "Sede Monserrat",
+      "salaries": 192,
+      "gross": "4337349.43",
+      "deductions": "737349.43",
+      "net": "3600000.00"
+    },
+    {
+      "siteId": "b1e4d7a3-6c20-4f95-8a3d-0e9c5b2f7a14",
+      "name": "Sede Belgrano",
+      "salaries": 104,
+      "gross": "2385542.16",
+      "deductions": "405542.16",
+      "net": "1980000.00"
+    },
+    {
+      "siteId": "79cf2b0f-1d9a-41c4-8423-7e9dd4b2735a",
+      "name": "Sede Pinamar",
+      "salaries": 56,
+      "gross": "1301204.81",
+      "deductions": "221204.81",
+      "net": "1080000.00"
+    },
+    {
+      "siteId": "c5f8a2e0-93b4-4d1a-b7e6-2a0d9c4f8b61",
+      "name": "Modalidad Online",
+      "salaries": 37,
+      "gross": "867469.87",
+      "deductions": "147469.87",
+      "net": "720000.00"
+    },
+    {
+      "siteId": "556403bb-f0a6-4718-98b5-da9e9c8eda03",
+      "name": "Sede Recoleta",
+      "salaries": 85,
+      "gross": "1951807.22",
+      "deductions": "331807.22",
+      "net": "1620000.00"
+    }
+  ]
+}

@@ -23,6 +23,7 @@ const initialState: SessionState = {
   month: null,
   eventsSiteId: null,
   eventsMonth: null,
+  storeSiteId: null,
 };
 
 // Una sesión sin al menos una sección de Analítica no sirve: se trata como sin sesión.
@@ -59,6 +60,7 @@ function readStoredPreferences(): SessionState {
       month: text(parsed.month),
       eventsSiteId: text(parsed.eventsSiteId),
       eventsMonth: text(parsed.eventsMonth),
+      storeSiteId: text(parsed.storeSiteId),
     };
   } catch {
     // localStorage corrupto o inaccesible (modo privado, etc.): arrancar de cero.
@@ -74,10 +76,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     try {
       // Sin `auth`: el token no se persiste.
-      const { siteId, quarter, facultyId, month, eventsSiteId, eventsMonth } = state;
+      const { siteId, quarter, facultyId, month, eventsSiteId, eventsMonth, storeSiteId } = state;
       window.localStorage.setItem(
         STORAGE_KEY,
-        JSON.stringify({ siteId, quarter, facultyId, month, eventsSiteId, eventsMonth }),
+        JSON.stringify({ siteId, quarter, facultyId, month, eventsSiteId, eventsMonth, storeSiteId }),
       );
     } catch {
       // Sin persistencia disponible: las preferencias sólo duran la visita.
@@ -153,9 +155,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setState((prev) => ({ ...prev, eventsMonth }));
   }, []);
 
+  const setStoreSiteId = useCallback((storeSiteId: string) => {
+    setState((prev) => ({ ...prev, storeSiteId }));
+  }, []);
+
   const value = useMemo<SessionContextValue>(
-    () => ({ ...state, isRestoring, user: state.auth?.user ?? null, login, logout, setSiteId, setQuarter, setFacultyId, setMonth, setEventsSiteId, setEventsMonth }),
-    [state, isRestoring, login, logout, setSiteId, setQuarter, setFacultyId, setMonth, setEventsSiteId, setEventsMonth],
+    () => ({ ...state, isRestoring, user: state.auth?.user ?? null, login, logout, setSiteId, setQuarter, setFacultyId, setMonth, setEventsSiteId, setEventsMonth, setStoreSiteId }),
+    [state, isRestoring, login, logout, setSiteId, setQuarter, setFacultyId, setMonth, setEventsSiteId, setEventsMonth, setStoreSiteId],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

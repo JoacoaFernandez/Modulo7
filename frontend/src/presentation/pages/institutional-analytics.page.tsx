@@ -68,12 +68,14 @@ export function InstitutionalAnalyticsPage({ user }: { user: AuthUser }) {
     month: storedMonth,
     eventsSiteId: storedEventsSiteId,
     eventsMonth: storedEventsMonth,
+    storeSiteId: storedStoreSiteId,
     setSiteId,
     setQuarter,
     setFacultyId,
     setMonth,
     setEventsSiteId,
     setEventsMonth,
+    setStoreSiteId,
     logout,
   } = useSession();
   const { options: filterOptions, error: filtersError, isRefreshing: isRefreshingFilters, reload: reloadFilters } = useFilters();
@@ -84,8 +86,13 @@ export function InstitutionalAnalyticsPage({ user }: { user: AuthUser }) {
   // primera opción) y no se piden tableros hasta tener el catálogo.
   const isEventsSection = activeSection === "events";
   const isAcademicSection = activeSection === "academic";
-  // Eventos tiene sede y mes propios, independientes de los demás tableros.
-  const siteId = resolveSiteId(filterOptions, isEventsSection ? storedEventsSiteId : storedSiteId);
+  const isFinancialSection = activeSection === "financial";
+  // Eventos tiene sede y mes propios, independientes de los demás tableros. En el financiero la sede sólo
+  // recorta el ranking de la tienda (lo demás sale de CORE, que no informa sede): se elige en esa tarjeta.
+  const siteId = resolveSiteId(
+    filterOptions,
+    isEventsSection ? storedEventsSiteId : isFinancialSection ? storedStoreSiteId : storedSiteId,
+  );
   const quarter = resolvePeriodId(filterOptions?.quarters, filterOptions?.defaults.quarter, storedQuarter);
   const facultyId = resolveFacultyId(filterOptions, storedFacultyId);
   const month = resolvePeriodId(
@@ -99,6 +106,7 @@ export function InstitutionalAnalyticsPage({ user }: { user: AuthUser }) {
     eventsStats,
     isLoading,
     isRefreshing: isRefreshingStats,
+    isSwitchingSite,
     error,
     reload: reloadStats,
   } = useInstitutionalAnalytics({
@@ -158,9 +166,11 @@ export function InstitutionalAnalyticsPage({ user }: { user: AuthUser }) {
           eyebrow={eyebrow}
           title={title}
           showFilters={activeSection !== "sources"}
-          siteId={siteId}
-          siteOptions={siteOptions}
-          onSiteChange={isEventsSection ? setEventsSiteId : setSiteId}
+          siteFilter={
+            isFinancialSection
+              ? undefined
+              : { value: siteId, options: siteOptions, onChange: isEventsSection ? setEventsSiteId : setSiteId }
+          }
           facultyFilter={
             isAcademicSection
               ? {
@@ -198,7 +208,13 @@ export function InstitutionalAnalyticsPage({ user }: { user: AuthUser }) {
               {activeSection === "sources" && <DataSources sources={eventSources.sources} isLoading={eventSources.isLoading} error={eventSources.error} />}
               {activeSection === "academic" && academicStats && <AcademicDashboard stats={academicStats} />}
               {activeSection === "events" && eventsStats && <EventsDashboard stats={eventsStats} />}
-              {activeSection === "financial" && financialStats && <FinancialDashboard stats={financialStats} />}
+              {activeSection === "financial" && financialStats && (
+                <FinancialDashboard
+                  stats={financialStats}
+                  storeSiteFilter={{ value: siteId, options: siteOptions, onChange: setStoreSiteId }}
+                  isSwitchingStoreSite={isSwitchingSite}
+                />
+              )}
             </>
           )}
         </main>

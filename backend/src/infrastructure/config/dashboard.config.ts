@@ -31,6 +31,14 @@ export const EXPENSE_CONCEPTS: readonly { key: string; category: string; color: 
   { key: "SCHOLARSHIP", category: "Becas y bonificaciones", color: "#4B79B8" },
 ];
 
+// Gastos administrativos (Backoffice, 09/12): los sueldos salen de Backoffice (GET /internal/v1/payroll/summary) en bruto, abiertos por
+// puesto; las becas siguen saliendo de CORE (SCHOLARSHIP neto de reversas). Un puesto que no está acá se muestra con su código.
+export const PAYROLL_JOBS: readonly { job: string; category: string; color: string }[] = [
+  { job: "TEACHER", category: "Docentes", color: "#1A2B48" },
+  { job: "ADMIN", category: "Administrativos", color: "#2D5DA1" },
+];
+export const PAYROLL_OTHER_JOB_COLOR = "#8FA6C6";
+
 // Colores de las series por facultad; se asignan por orden alfabético de facultad (y se reciclan).
 export const FACULTY_COLORS: readonly string[] = ["#2D5DA1", "#127453", "#1A2B48", "#B7791F", "#7A3E9D", "#C2410C"];
 

@@ -118,6 +118,47 @@ for (const id of userIds) {
   }
 }
 
+// Totales de sueldos: un archivo por mes con su item (GET /internal/v1/payroll/summary). Montos con dos decimales y las sumas que
+// garantiza Backoffice: gross - deductions = net, paid + reversed + pending = net, conceptos y aperturas iguales al mes.
+for (const month of list("backoffice/payroll-summary/x.json").filter((name) => /^\d{4}-\d{2}$/.test(name))) {
+  const file = `backoffice/payroll-summary/${month}.json`;
+  const item = read(file);
+  const monthSpec = { period: "string", people: "int", salaries: "int", gross: "money", deductions: "money", net: "money", paid: "money", reversed: "money", pending: "money", concepts: "array", byJob: "array", byCategory: "array", bySite: "array" };
+  if (!shape(file, "item", item, monthSpec)) continue;
+  if (item.period !== month) fail(file, `period (${item.period}) no coincide con el nombre del archivo`);
+  const cents = (value: unknown) => Math.round(Number(value) * 100);
+  if (cents(item.gross) - cents(item.deductions) !== cents(item.net)) fail(file, "gross - deductions tiene que dar net");
+  if (cents(item.paid) + cents(item.reversed) + cents(item.pending) !== cents(item.net)) fail(file, "paid + reversed + pending tiene que dar net");
+  const concepts = array(file, item.concepts);
+  concepts.forEach((concept, index) => {
+    if (shape(file, `concepts[${index}]`, concept, { code: "string", name: "string", type: "string", amount: "money" }) && !["EARNING", "DEDUCTION"].includes(String(concept.type))) {
+      fail(file, `concepts[${index}].type debe ser EARNING o DEDUCTION`);
+    }
+  });
+  const conceptSum = (type: string) => concepts.filter((concept) => concept.type === type).reduce((total, concept) => total + cents(concept.amount), 0);
+  if (concepts.length > 0 && (conceptSum("EARNING") !== cents(item.gross) || conceptSum("DEDUCTION") !== cents(item.deductions))) {
+    fail(file, "los conceptos EARNING tienen que sumar gross y los DEDUCTION, deductions");
+  }
+  const openings: [key: string, spec: Record<string, string>][] = [
+    ["byJob", { job: "string" }],
+    ["byCategory", { category: "string", name: "string" }],
+    ["bySite", { siteId: "uuid", name: "string" }],
+  ];
+  for (const [key, extra] of openings) {
+    const rows = array(file, item[key]);
+    rows.forEach((row, index) => {
+      if (!shape(file, `${key}[${index}]`, row, { ...extra, salaries: "int", gross: "money", deductions: "money", net: "money" })) return;
+      if (cents(row.gross) - cents(row.deductions) !== cents(row.net)) fail(file, `${key}[${index}]: gross - deductions tiene que dar net`);
+      if (key === "bySite" && !siteIds.has(String(row.siteId))) fail(file, `${key}[${index}].siteId ${row.siteId} no existe en backoffice/sites.json`);
+    });
+    if (rows.length === 0) continue;
+    for (const field of ["gross", "deductions", "net"]) {
+      if (rows.reduce((total, row) => total + cents(row[field]), 0) !== cents(item[field])) fail(file, `${key}: la suma de ${field} no da la del mes`);
+    }
+    if (rows.reduce((total, row) => total + Number(row.salaries), 0) !== item.salaries) fail(file, `${key}: la suma de salaries no da la del mes`);
+  }
+}
+
 // ---------------------------------------------------------------------------------------------
 // core
 // ---------------------------------------------------------------------------------------------

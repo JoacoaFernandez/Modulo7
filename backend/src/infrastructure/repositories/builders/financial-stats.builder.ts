@@ -1,6 +1,7 @@
-// Arma el tablero financiero (docs/INTEGRACION.md, 6.2): ingresos, egresos y sueldos salen de `aggregates` de CORE
-// (un solo llamado con groupBy=month para toda la ventana), el saldo de los snapshots (y el de cierre del mes elegido), y productos y comedor de eventos del inbox.
-// Si CORE falla, los bloques afectados salen vacíos ("—") con un warning; nunca números inventados.
+// Arma el tablero financiero (docs/INTEGRACION.md, 6.2): ingresos y egresos salen de `aggregates` de CORE (un solo llamado con
+// groupBy=month para toda la ventana), el saldo de los snapshots (y el de cierre del mes elegido), los gastos administrativos de los
+// totales de sueldos de Backoffice (bruto) más las becas de CORE, y productos y comedor de eventos del inbox.
+// Si una fuente falla, los bloques afectados salen vacíos ("—") con un warning; nunca números inventados.
 import { PrismaClient } from "@prisma/client";
 import { createDelta, createNeutralDelta, Delta } from "../../../domain/entities/delta.value-object";
 import {
@@ -8,16 +9,28 @@ import {
   DiningRevenue,
   FinancialStats,
   MonthlyBalancePoint,
+  PayrollFigures,
+  PayrollStats,
   TopSellingProduct,
 } from "../../../domain/entities/financial-stats.entity";
 import { FinancialFilters } from "../../../domain/entities/filters.entity";
 import { KpiCard } from "../../../domain/entities/kpi.value-object";
 import { Period } from "../../../domain/entities/period.entity";
 import { Site } from "../../../domain/entities/site.entity";
+import { BackofficeGateway, PayrollMonth, PayrollOpening } from "../../../domain/gateways/backoffice.gateway";
 import { CoreWalletGateway, WalletAggregateGroup, WalletAggregates } from "../../../domain/gateways/core-wallet.gateway";
 import { periodWindow } from "../../../domain/services/period-catalog.service";
 import { walletMonthsQuery } from "../../../domain/services/wallet-range.service";
-import { DINING_INCLUDE_PURCHASES, EXPENSE_CONCEPTS, INCOME_CONCEPTS, REVERSAL_CONCEPTS, SERIES_LENGTH, TOP_PRODUCTS_LIMIT } from "../../config/dashboard.config";
+import {
+  DINING_INCLUDE_PURCHASES,
+  EXPENSE_CONCEPTS,
+  INCOME_CONCEPTS,
+  PAYROLL_JOBS,
+  PAYROLL_OTHER_JOB_COLOR,
+  REVERSAL_CONCEPTS,
+  SERIES_LENGTH,
+  TOP_PRODUCTS_LIMIT,
+} from "../../config/dashboard.config";
 import {
   ProductRow,
   queryBalanceSnapshots,
@@ -36,6 +49,8 @@ export interface FinancialContext {
   sites: Site[];
   months: Period[];
   wallet: CoreWalletGateway;
+  // Totales de sueldos (gastos administrativos).
+  backoffice: BackofficeGateway;
   warnings: WarningCollector;
   // DINING_REVENUE_NET_OF_ATTENDANCE: la facturación del comedor descuenta también lo restituido por asistencia.
   diningNetOfAttendance: boolean;
@@ -187,12 +202,13 @@ export async function buildFinancialStats(prisma: PrismaClient, filters: Financi
   const byMonth = (body: WalletAggregates | null, ym: string): WalletAggregates | null =>
     body && { ...body, groups: body.groups.filter((group) => group.month === ym) };
 
-  const [windowBody, snapshots, productRows, diningRows, diningSites] = await Promise.all([
+  const [windowBody, snapshots, productRows, diningRows, diningSites, payrollRead] = await Promise.all([
     readWindow(),
     queryBalanceSnapshots(prisma, windowYms),
     queryTopProducts(prisma, selected, siteId),
     queryDiningRevenue(prisma, previousRange.start, selected.end, context.diningNetOfAttendance, DINING_INCLUDE_PURCHASES),
     queryDiningSites(prisma, DINING_INCLUDE_PURCHASES),
+    warnings.guard("backoffice", "el resumen de sueldos", () => context.backoffice.getPayrollSummary(selected.ym, selected.ym), null),
   ]);
 
   // Serie mensual en millones. Saldo: el mes elegido toma el de CORE al cierre del mes (el `to` de la consulta; si el mes
@@ -232,12 +248,23 @@ export async function buildFinancialStats(prisma: PrismaClient, filters: Financi
   const selectedPoint = points[points.length - 1];
   const kpis = buildKpis(selectedPoint, current > 0 ? points[points.length - 2] : undefined);
 
-  // Gastos administrativos del mes: sueldos y becas de `aggregates`, con su % sobre la suma; sólo los de total > 0.
+  // Gastos administrativos del mes: sueldos brutos de Backoffice por puesto y becas de CORE (netas de reversas), con su % sobre la
+  // suma; sólo los de total > 0. Sin Backoffice no se muestra nada (las becas solas darían una composición engañosa).
   const selectedGroups = selectedPoint.figures.aggregates?.groups ?? [];
-  const expenseAmounts = EXPENSE_CONCEPTS.map((concept) => ({
-    ...concept,
-    amount: netOfConcept(selectedGroups, "CREDIT", concept.key),
-  })).filter((concept) => concept.amount > 0);
+  const payrollMonth = payrollRead.value?.items.find((item) => item.period === selected.ym) ?? null;
+  const payroll = payrollRead.value ? buildPayrollStats(payrollMonth) : null;
+  const scholarship = EXPENSE_CONCEPTS.find((concept) => concept.key === "SCHOLARSHIP");
+  const expenseAmounts = payroll
+    ? [
+        ...(payrollMonth?.byJob ?? []).map((row) => {
+          const job = PAYROLL_JOBS.find((candidate) => candidate.job === row.job);
+          return { category: job?.category ?? row.job, color: job?.color ?? PAYROLL_OTHER_JOB_COLOR, amount: Number(row.gross) };
+        }),
+        ...(scholarship
+          ? [{ category: scholarship.category, color: scholarship.color, amount: netOfConcept(selectedGroups, "CREDIT", scholarship.key) }]
+          : []),
+      ].filter((concept) => concept.amount > 0)
+    : [];
   const totalExpenses = expenseAmounts.reduce((total, concept) => total + concept.amount, 0);
   const administrativeExpenses: AdministrativeExpense[] = expenseAmounts.map(({ category, color, amount }) => ({
     category,
@@ -305,11 +332,46 @@ export async function buildFinancialStats(prisma: PrismaClient, filters: Financi
     kpis,
     monthlyBalance,
     administrativeExpenses,
+    payroll,
     topSellingProducts,
     topRevenueProducts,
     diningRevenues,
     siteScopeNote: site.isAggregate ? null : SITE_SCOPE_NOTE,
     ...(warnings.warnings ? { warnings: warnings.warnings } : {}),
     ...context.meta,
+  };
+}
+
+// Montos de una apertura de sueldos (texto con dos decimales) a millones con su formato.
+function payrollFigures(row: Pick<PayrollOpening, "salaries" | "gross" | "deductions" | "net">): PayrollFigures {
+  const gross = toMillions(Number(row.gross));
+  const deductions = toMillions(Number(row.deductions));
+  const net = toMillions(Number(row.net));
+  return {
+    salaries: row.salaries,
+    gross,
+    deductions,
+    net,
+    formattedGross: money(gross),
+    formattedDeductions: money(deductions),
+    formattedNet: money(net),
+  };
+}
+
+// Sueldos del mes de toda la institución; un mes que Backoffice no devolvió cuenta como sin liquidaciones (en cero).
+function buildPayrollStats(month: PayrollMonth | null): PayrollStats {
+  const zero = { salaries: 0, gross: "0", deductions: "0", net: "0" };
+  const paid = toMillions(Number(month?.paid ?? 0));
+  const reversed = toMillions(Number(month?.reversed ?? 0));
+  const pending = toMillions(Number(month?.pending ?? 0));
+  return {
+    ...payrollFigures(month ?? zero),
+    people: month?.people ?? 0,
+    paid,
+    reversed,
+    pending,
+    formattedPaid: money(paid),
+    formattedReversed: money(reversed),
+    formattedPending: money(pending),
   };
 }
